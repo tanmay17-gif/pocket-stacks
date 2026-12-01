@@ -1,0 +1,30 @@
+@theme {
+  --font-pixel: 'Silkscreen', ui-monospace, monospace;
+  --font-body: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', sans-serif;
+  --color-ink: #000;
+  --color-paper: #fff;
+}
+
+/* 50% gray dither, drawn with CSS only */
+.dither {
+  background-color: #fff;
+  background-image: radial-gradient(#000 0.75px, transparent 0.75px);
+  background-size: 3px 3px;
+}
+
+.retro-card {
+  background: #fff;
+  border: 2px solid #000;
+  box-shadow: 3px 3px 0 #000;
+}
+
+.retro-btn {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 2px solid #000;
+  border-radius: 6px;
+  background: #fff;
+  font-family: var(--font-pixel);
+  cursor: pointer;
+}
+.retro-btn:active { background: #000; color: #fff; }

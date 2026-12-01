@@ -1,0 +1,14 @@
+{
+  "enabled": true,
+  "name": "Run tests on save",
+  "description": "When a TypeScript source file is saved, run the unit and property-based tests and fix any failures.",
+  "version": "1",
+  "when": {
+    "type": "fileEdited",
+    "patterns": ["src/**/*.ts", "src/**/*.tsx"]
+  },
+  "then": {
+    "type": "askAgent",
+    "prompt": "A source file was just saved. Run `npm test` and `npx tsc -b`. If anything fails, explain the cause in one line and fix it without changing behaviour the specs require."
+  }
+}

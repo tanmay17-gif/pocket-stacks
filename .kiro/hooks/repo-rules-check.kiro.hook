@@ -1,0 +1,14 @@
+{
+  "enabled": true,
+  "name": "Check hackathon repo rules",
+  "description": "When .gitignore or the license changes, confirm the repo still meets the Kiroween submission rules.",
+  "version": "1",
+  "when": {
+    "type": "fileEdited",
+    "patterns": [".gitignore", "LICENSE", "package.json"]
+  },
+  "then": {
+    "type": "askAgent",
+    "prompt": "Check that: LICENSE exists and is MIT; `.kiro` and its sub-folders are NOT ignored in .gitignore; no file contains the word 'HyperCard'; no secrets or AWS keys are committed. Report any problem and fix it."
+  }
+}
