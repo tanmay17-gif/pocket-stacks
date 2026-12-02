@@ -1,0 +1,202 @@
+import Dexie from 'dexie'
+import { z } from 'zod'
+import {
+  ComponentSchema,
+  FieldSchema,
+  QuestionSchema,
+  StackSchema,
+  type Component,
+  type Field,
+  type Question,
+  type Stack,
+} from '../schema/stack'
+
+// ── Patch (DS-DB) ────────────────────────────────────────────────────────────
+// Each arm carries the forward data plus whatever its inverse needs, so an
+// inversePatch can be derived without a database read (REQ-5.1).
+
+export type Patch =
+  | { type: 'addField'; collectionName: string; field: Field }
+  | { type: 'removeField'; collectionName: string; fieldName: string }
+  | { type: 'renameCard'; cardId: string; newTitle: string; oldTitle: string }
+  | { type: 'addComponent'; cardId: string; component: Component }
+  | {
+      type: 'updateComponent'
+      cardId: string
+      componentIndex: number
+      component: Component
+      previous: Component
+    }
+  | {
+      type: 'setFormula'
+      collectionName: string
+      fieldName: string
+      expr: string
+      previousExpr: string
+    }
+  | { type: 'addQuestion'; question: Question }
+  | { type: 'removeQuestion'; questionId: string; question: Question }
+
+// ── Row interfaces (DS-DB) ───────────────────────────────────────────────────
+
+export interface StackRow {
+  id: string
+  name: string
+  stack: Stack
+  createdAt: string // ISO 8601
+}
+
+export interface StackVersionRow {
+  id: string
+  stackId: string
+  patch: Patch
+  inversePatch: Patch
+  createdAt: string
+}
+
+export interface RecordRow {
+  id: string
+  stackId: string
+  collectionName: string
+  data: Record<string, unknown>
+  createdAt: string
+}
+
+export interface BillRow {
+  id: string
+  stackId: string
+  data: Record<string, unknown>
+  createdAt: string
+}
+
+export interface ImportRow {
+  id: string
+  stackId: string
+  orderCode: string
+  data: Record<string, unknown>
+  createdAt: string
+}
+
+export interface SettingRow {
+  key: string
+  value: string
+}
+
+// ── Database ─────────────────────────────────────────────────────────────────
+
+export class PocketStacksDB extends Dexie {
+  stacks!: Dexie.Table<StackRow, string>
+  stackVersions!: Dexie.Table<StackVersionRow, string>
+  records!: Dexie.Table<RecordRow, string>
+  bills!: Dexie.Table<BillRow, string>
+  imports!: Dexie.Table<ImportRow, string>
+  settings!: Dexie.Table<SettingRow, string>
+
+  constructor(name = 'PocketStacksDB') {
+    super(name)
+    // REQ-1.10: any future schema change MUST bump the Dexie version number
+    // (add this.version(2)...) and supply an .upgrade() migration callback so
+    // the migration runs before any read or write. Never edit version(1).
+    this.version(1).stores({
+      stacks: '&id, name',
+      stackVersions: '++id, stackId',
+      records: '++id, stackId, collectionName, [stackId+collectionName]',
+      bills: '++id, stackId',
+      imports: '++id, stackId',
+      settings: '&key',
+    })
+  }
+}
+
+export const db = new PocketStacksDB()
+
+// ── Zod row schemas (backup/restore validation, REQ-6.4) ─────────────────────
+
+const PatchSchema: z.ZodType<Patch> = z.discriminatedUnion('type', [
+  z.object({
+    type: z.literal('addField'),
+    collectionName: z.string(),
+    field: FieldSchema,
+  }),
+  z.object({
+    type: z.literal('removeField'),
+    collectionName: z.string(),
+    fieldName: z.string(),
+  }),
+  z.object({
+    type: z.literal('renameCard'),
+    cardId: z.string(),
+    newTitle: z.string(),
+    oldTitle: z.string(),
+  }),
+  z.object({
+    type: z.literal('addComponent'),
+    cardId: z.string(),
+    component: ComponentSchema,
+  }),
+  z.object({
+    type: z.literal('updateComponent'),
+    cardId: z.string(),
+    componentIndex: z.number().int().min(0),
+    component: ComponentSchema,
+    previous: ComponentSchema,
+  }),
+  z.object({
+    type: z.literal('setFormula'),
+    collectionName: z.string(),
+    fieldName: z.string(),
+    expr: z.string(),
+    previousExpr: z.string(),
+  }),
+  z.object({ type: z.literal('addQuestion'), question: QuestionSchema }),
+  z.object({
+    type: z.literal('removeQuestion'),
+    questionId: z.string(),
+    question: QuestionSchema,
+  }),
+])
+
+const DataSchema = z.record(z.string(), z.unknown())
+
+export const StackRowSchema: z.ZodType<StackRow> = z.object({
+  id: z.string(),
+  name: z.string(),
+  stack: StackSchema,
+  createdAt: z.string(),
+})
+
+export const StackVersionRowSchema: z.ZodType<StackVersionRow> = z.object({
+  id: z.string(),
+  stackId: z.string(),
+  patch: PatchSchema,
+  inversePatch: PatchSchema,
+  createdAt: z.string(),
+})
+
+export const RecordRowSchema: z.ZodType<RecordRow> = z.object({
+  id: z.string(),
+  stackId: z.string(),
+  collectionName: z.string(),
+  data: DataSchema,
+  createdAt: z.string(),
+})
+
+export const BillRowSchema: z.ZodType<BillRow> = z.object({
+  id: z.string(),
+  stackId: z.string(),
+  data: DataSchema,
+  createdAt: z.string(),
+})
+
+export const ImportRowSchema: z.ZodType<ImportRow> = z.object({
+  id: z.string(),
+  stackId: z.string(),
+  orderCode: z.string(),
+  data: DataSchema,
+  createdAt: z.string(),
+})
+
+export const SettingRowSchema: z.ZodType<SettingRow> = z.object({
+  key: z.string(),
+  value: z.string(),
+})

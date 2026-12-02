@@ -14,7 +14,7 @@ export function ButtonC({
       className="retro-btn"
       style={{ minHeight: 44 }}
       onClick={() =>
-        runActions(component.actions, {
+        void runActions(component.actions, {
           stack,
           navigation,
           record: record ?? {},

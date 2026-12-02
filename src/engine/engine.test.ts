@@ -116,7 +116,7 @@ const settingsArbitrary = fc.record({
   billNote: fc.option(str(), { nil: undefined }),
 })
 
-const stackArbitrary: fc.Arbitrary<Stack> = fc
+export const stackArbitrary: fc.Arbitrary<Stack> = fc
   .record({
     schemaVersion: fc.constant(1),
     name: fc.string({ minLength: 1, maxLength: 50 }),

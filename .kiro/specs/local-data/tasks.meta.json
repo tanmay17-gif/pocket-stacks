@@ -1,0 +1,433 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1. Dexie database and row types": [
+      {
+        "executionId": "d52a590f-e492-4732-b1a4-8bab523fea55",
+        "chatSessionId": "sess_9c991e0a-ad73-4c6d-83df-5be1e9280548",
+        "timestamp": 1796194857383
+      },
+      {
+        "executionId": "d52a590f-e492-4732-b1a4-8bab523fea55",
+        "chatSessionId": "sess_9c991e0a-ad73-4c6d-83df-5be1e9280548",
+        "timestamp": 1796194927033
+      }
+    ],
+    "2. Repository layer": [
+      {
+        "executionId": "c40c6e7e-5b06-41b7-9547-ace828e74cc2",
+        "chatSessionId": "sess_006c5ad2-e093-4253-8e1a-8db2c0cd6692",
+        "timestamp": 1796194975017
+      },
+      {
+        "executionId": "c40c6e7e-5b06-41b7-9547-ace828e74cc2",
+        "chatSessionId": "sess_006c5ad2-e093-4253-8e1a-8db2c0cd6692",
+        "timestamp": 1796197846444
+      }
+    ],
+    "2.1 Implement `stacksRepo.ts` with `getStack`, `listStacks`, `saveStack`, `deleteStack`; each accepts `PocketStacksDB` as first parameter so tests can inject `fake-indexeddb` per DS-REPO.": [
+      {
+        "executionId": "c40c6e7e-5b06-41b7-9547-ace828e74cc2",
+        "chatSessionId": "sess_006c5ad2-e093-4253-8e1a-8db2c0cd6692",
+        "timestamp": 1796194978357
+      },
+      {
+        "executionId": "c40c6e7e-5b06-41b7-9547-ace828e74cc2",
+        "chatSessionId": "sess_006c5ad2-e093-4253-8e1a-8db2c0cd6692",
+        "timestamp": 1796197844878
+      }
+    ],
+    "2.2 Implement `stackVersionsRepo.ts` with `addVersion` (returns generated id), `getVersionsForStack` (ordered `createdAt` desc), `getLatestVersion`, and `deleteVersion` per DS-REPO.": [
+      {
+        "executionId": "c40c6e7e-5b06-41b7-9547-ace828e74cc2",
+        "chatSessionId": "sess_006c5ad2-e093-4253-8e1a-8db2c0cd6692",
+        "timestamp": 1796194979720
+      },
+      {
+        "executionId": "c40c6e7e-5b06-41b7-9547-ace828e74cc2",
+        "chatSessionId": "sess_006c5ad2-e093-4253-8e1a-8db2c0cd6692",
+        "timestamp": 1796197844930
+      }
+    ],
+    "2.3 Implement `recordsRepo.ts` with `insertRecord`, `updateRecord`, `deleteRecord`, and `listRecords`; `listRecords` queries using the `[stackId+collectionName]` compound index per DS-REPO.": [
+      {
+        "executionId": "c40c6e7e-5b06-41b7-9547-ace828e74cc2",
+        "chatSessionId": "sess_006c5ad2-e093-4253-8e1a-8db2c0cd6692",
+        "timestamp": 1796194980258
+      },
+      {
+        "executionId": "c40c6e7e-5b06-41b7-9547-ace828e74cc2",
+        "chatSessionId": "sess_006c5ad2-e093-4253-8e1a-8db2c0cd6692",
+        "timestamp": 1796197845728
+      }
+    ],
+    "2.4 Implement `billsRepo.ts` with `insertBill`, `listBills`, and `deleteBill`; `importsRepo.ts` with `insertImport` and `listImports`; `settingsRepo.ts` with `getSetting` (returns `string | undefined`) and `setSetting` per DS-REPO.": [
+      {
+        "executionId": "c40c6e7e-5b06-41b7-9547-ace828e74cc2",
+        "chatSessionId": "sess_006c5ad2-e093-4253-8e1a-8db2c0cd6692",
+        "timestamp": 1796194981255
+      },
+      {
+        "executionId": "c40c6e7e-5b06-41b7-9547-ace828e74cc2",
+        "chatSessionId": "sess_006c5ad2-e093-4253-8e1a-8db2c0cd6692",
+        "timestamp": 1796197846413
+      }
+    ],
+    "3.1 Implement `DataActionContext` extending the card-engine `ActionContext` with `db: PocketStacksDB` and `stackId: string`; implement `handleSave` (validate collection exists, coerce money to integers, call `insertRecord`, surface write errors) per DS-ACT.": [
+      {
+        "executionId": "126171c4-634e-4abb-b4d8-1f2dcbc6f312",
+        "chatSessionId": "sess_d4c329bb-7581-4f12-88b8-6fdb1f42aa87",
+        "timestamp": 1796198096677
+      },
+      {
+        "executionId": "126171c4-634e-4abb-b4d8-1f2dcbc6f312",
+        "chatSessionId": "sess_d4c329bb-7581-4f12-88b8-6fdb1f42aa87",
+        "timestamp": 1796198284391
+      }
+    ],
+    "3.2 Implement `handleUpdate` (check row exists, coerce money, call `updateRecord`, surface errors) and `handleDelete` (check row exists, call `deleteRecord`, surface errors) per DS-ACT.": [
+      {
+        "executionId": "126171c4-634e-4abb-b4d8-1f2dcbc6f312",
+        "chatSessionId": "sess_d4c329bb-7581-4f12-88b8-6fdb1f42aa87",
+        "timestamp": 1796198097723
+      },
+      {
+        "executionId": "126171c4-634e-4abb-b4d8-1f2dcbc6f312",
+        "chatSessionId": "sess_d4c329bb-7581-4f12-88b8-6fdb1f42aa87",
+        "timestamp": 1796198284584
+      }
+    ],
+    "3.3 Implement `handleSet` as a pure function returning a new spread object with `action.field` updated; must not mutate the input object or write to the DB per DS-ACT.": [
+      {
+        "executionId": "126171c4-634e-4abb-b4d8-1f2dcbc6f312",
+        "chatSessionId": "sess_d4c329bb-7581-4f12-88b8-6fdb1f42aa87",
+        "timestamp": 1796198098346
+      },
+      {
+        "executionId": "126171c4-634e-4abb-b4d8-1f2dcbc6f312",
+        "chatSessionId": "sess_d4c329bb-7581-4f12-88b8-6fdb1f42aa87",
+        "timestamp": 1796198317514
+      }
+    ],
+    "3.4 Modify `src/engine/actions.ts` to import and dispatch `save`, `update`, `delete`, `set` to the matching handlers from `actionHandlers.ts`; catch per-action errors and surface via toast without halting remaining actions per DS-ACT.": [
+      {
+        "executionId": "126171c4-634e-4abb-b4d8-1f2dcbc6f312",
+        "chatSessionId": "sess_d4c329bb-7581-4f12-88b8-6fdb1f42aa87",
+        "timestamp": 1796198318433
+      },
+      {
+        "executionId": "126171c4-634e-4abb-b4d8-1f2dcbc6f312",
+        "chatSessionId": "sess_d4c329bb-7581-4f12-88b8-6fdb1f42aa87",
+        "timestamp": 1796198411061
+      }
+    ],
+    "3. Action handlers": [
+      {
+        "executionId": "126171c4-634e-4abb-b4d8-1f2dcbc6f312",
+        "chatSessionId": "sess_d4c329bb-7581-4f12-88b8-6fdb1f42aa87",
+        "timestamp": 1796198411081
+      }
+    ],
+    "4.1 Implement `runQuestion` and `QueryResult` per DS-QRY five-step algorithm: load records, filter with `evalFormula` (exclude on `FormulaError`), sort, aggregate total (null on `FormulaError`), passthrough when no clauses; zero network calls at any step.": [
+      {
+        "executionId": "49e00ae3-0eeb-4494-9346-ebd9e9760766",
+        "chatSessionId": "sess_fc8b3512-4373-4094-b118-8b478740c98e",
+        "timestamp": 1796198434610
+      },
+      {
+        "executionId": "49e00ae3-0eeb-4494-9346-ebd9e9760766",
+        "chatSessionId": "sess_fc8b3512-4373-4094-b118-8b478740c98e",
+        "timestamp": 1796198837300
+      }
+    ],
+    "4. Question runner": [
+      {
+        "executionId": "49e00ae3-0eeb-4494-9346-ebd9e9760766",
+        "chatSessionId": "sess_fc8b3512-4373-4094-b118-8b478740c98e",
+        "timestamp": 1796198837359
+      }
+    ],
+    "5. Version history": [
+      {
+        "executionId": "2d3cb303-c60f-4d3d-8633-94582875e275",
+        "chatSessionId": "sess_2d28cd22-1057-4554-b66d-06a9f1a44b92",
+        "timestamp": 1796198940143
+      },
+      {
+        "executionId": "8be838aa-fd5b-45a4-b321-4a0b417ccb0c",
+        "chatSessionId": "sess_a3349ff2-31ec-412f-8d5c-b7fbf293ca4e",
+        "timestamp": 1796199126879
+      },
+      {
+        "executionId": "60ccc47e-ddc1-499a-9514-e633e297f5e9",
+        "chatSessionId": "sess_20635b52-dbc6-4f8d-959c-be015a8d2fc4",
+        "timestamp": 1796200020997
+      }
+    ],
+    "5.1 Implement the pure helper `applyPatchToStack(stack, patch): Stack` covering all eight patch arms; must deep-copy input and not mutate the original per DS-HIST.": [
+      {
+        "executionId": "2d3cb303-c60f-4d3d-8633-94582875e275",
+        "chatSessionId": "sess_2d28cd22-1057-4554-b66d-06a9f1a44b92",
+        "timestamp": 1796198944979
+      },
+      {
+        "executionId": "2d3cb303-c60f-4d3d-8633-94582875e275",
+        "chatSessionId": "sess_2d28cd22-1057-4554-b66d-06a9f1a44b92",
+        "timestamp": 1796199001547
+      }
+    ],
+    "7.1 Define `BackupFile` interface and `BackupFileSchema` per DS-BCK: `backupVersion: 1` literal, `createdAt` ISO string, one validated array per table using the corresponding Zod row schema.": [
+      {
+        "executionId": "8be838aa-fd5b-45a4-b321-4a0b417ccb0c",
+        "chatSessionId": "sess_a3349ff2-31ec-412f-8d5c-b7fbf293ca4e",
+        "timestamp": 1796199126923
+      },
+      {
+        "executionId": "8be838aa-fd5b-45a4-b321-4a0b417ccb0c",
+        "chatSessionId": "sess_a3349ff2-31ec-412f-8d5c-b7fbf293ca4e",
+        "timestamp": 1796199172511
+      }
+    ],
+    "5.2 Implement `applyPatch(stackId, patch, inversePatch, db)`: deep copy, apply patch, `StackSchema.parse` (abort and re-throw `ZodError` on failure), then write updated `stacks` row and new `stackVersions` row in a single Dexie `'rw'` transaction per DS-HIST.": [
+      {
+        "executionId": "dee5e0d1-cba9-4486-985b-0c7c00e4178e",
+        "chatSessionId": "sess_de5ed349-f1e5-4d69-a2d6-da839af26e12",
+        "timestamp": 1796199589329
+      },
+      {
+        "executionId": "dee5e0d1-cba9-4486-985b-0c7c00e4178e",
+        "chatSessionId": "sess_de5ed349-f1e5-4d69-a2d6-da839af26e12",
+        "timestamp": 1796199653955
+      }
+    ],
+    "5.3 Implement `undoLastPatch(stackId, db)`: get latest version (return early with no throw if none), apply `inversePatch` to a deep copy, `StackSchema.parse`, atomically save stack and delete the version row per DS-HIST.": [
+      {
+        "executionId": "0c7daeeb-f1e6-44c0-857b-15f55320eb57",
+        "chatSessionId": "sess_e2d9482c-a248-40e3-bda5-7aacf05c524e",
+        "timestamp": 1796199824121
+      },
+      {
+        "executionId": "0c7daeeb-f1e6-44c0-857b-15f55320eb57",
+        "chatSessionId": "sess_e2d9482c-a248-40e3-bda5-7aacf05c524e",
+        "timestamp": 1796199889361
+      }
+    ],
+    "5.4 Implement `restoreToVersion(stackId, targetVersionId, db)`: collect versions newer than target, apply their inverse patches in sequence, `StackSchema.parse`, atomically save and bulk-delete applied version rows per DS-HIST.": [
+      {
+        "executionId": "c167bd58-7044-4995-bf50-367ffb8a22dc",
+        "chatSessionId": "sess_4a7f7950-d566-41e9-b01d-f975d958542a",
+        "timestamp": 1796199900513
+      },
+      {
+        "executionId": "c167bd58-7044-4995-bf50-367ffb8a22dc",
+        "chatSessionId": "sess_4a7f7950-d566-41e9-b01d-f975d958542a",
+        "timestamp": 1796199940004
+      }
+    ],
+    "5.5 Implement `VersionHistorySheet` per DS-HIST: lists `stackVersions` rows newest-first showing `createdAt` and `patch.type`; \"Undo\" button calls `undoLastPatch`; tapping a row calls `restoreToVersion`; bottom sheet with `border-top: 3px solid #000` and retro theme.": [
+      {
+        "executionId": "60ccc47e-ddc1-499a-9514-e633e297f5e9",
+        "chatSessionId": "sess_20635b52-dbc6-4f8d-959c-be015a8d2fc4",
+        "timestamp": 1796199955424
+      },
+      {
+        "executionId": "60ccc47e-ddc1-499a-9514-e633e297f5e9",
+        "chatSessionId": "sess_20635b52-dbc6-4f8d-959c-be015a8d2fc4",
+        "timestamp": 1796200020969
+      }
+    ],
+    "6.1 Implement the `useLongPress` hook per DS-BUILD: start a 500 ms `setTimeout` on `onPointerDown`; cancel on `onPointerMove` if the pointer moved more than 8 px; cancel on `onPointerUp`/`onPointerCancel`; call `event.preventDefault()` on timeout.": [
+      {
+        "executionId": "3a436ea0-18c4-4c34-8830-818fff45e7c1",
+        "chatSessionId": "sess_c3cc12a7-2af6-4b7a-95cd-68a86d85b9e3",
+        "timestamp": 1796200164505
+      },
+      {
+        "executionId": "3a436ea0-18c4-4c34-8830-818fff45e7c1",
+        "chatSessionId": "sess_c3cc12a7-2af6-4b7a-95cd-68a86d85b9e3",
+        "timestamp": 1796200223735
+      }
+    ],
+    "6.2 Implement `ComponentWrapper` per DS-BUILD: attach `useLongPress(onEdit)` to the wrapper `<div>`; in build mode render a `1px dashed #000` outline with `2px offset`; pass all props through unchanged.": [
+      {
+        "executionId": "ec6a398b-bf5a-4414-a748-6eae3c6cc9fd",
+        "chatSessionId": "sess_53f12d53-bac8-4b00-a3be-8c63f618de1b",
+        "timestamp": 1796200243413
+      },
+      {
+        "executionId": "ec6a398b-bf5a-4414-a748-6eae3c6cc9fd",
+        "chatSessionId": "sess_53f12d53-bac8-4b00-a3be-8c63f618de1b",
+        "timestamp": 1796200318087
+      }
+    ],
+    "6.3 Implement `EditSheet` per DS-BUILD: modal overlay with `.dither` backdrop; sheet styled `border: 2px solid #000`, `box-shadow: 3px 3px 0 #000`, `border-radius: 0`; header in `font-pixel`; each editable property as labelled input/select with `minHeight: 44px`; scroll lock on mount/unmount.": [
+      {
+        "executionId": "96fc9edf-84b6-4f2b-87e9-c61bc2996863",
+        "chatSessionId": "sess_8acde056-36d8-4532-9461-119de9a219d1",
+        "timestamp": 1796200329555
+      },
+      {
+        "executionId": "96fc9edf-84b6-4f2b-87e9-c61bc2996863",
+        "chatSessionId": "sess_8acde056-36d8-4532-9461-119de9a219d1",
+        "timestamp": 1796200437686
+      }
+    ],
+    "6.4 Wire the confirm and dismiss flows in `EditSheet`: confirm validates the edited component with `StackSchema`, constructs the `updateComponent` patch with `previous`, calls `applyPatch`, then calls `onConfirm`; dismiss calls `onDismiss` with no DB write per DS-BUILD.": [
+      {
+        "executionId": "1b71e6d4-43e8-4280-af33-c2c0bed743f2",
+        "chatSessionId": "sess_770c1aff-19e6-4139-a4af-1b9c85cc0fbd",
+        "timestamp": 1796200456389
+      },
+      {
+        "executionId": "1b71e6d4-43e8-4280-af33-c2c0bed743f2",
+        "chatSessionId": "sess_770c1aff-19e6-4139-a4af-1b9c85cc0fbd",
+        "timestamp": 1796200692033
+      }
+    ],
+    "6.5 Add one-time hint to `EditSheet`: on first Build Mode trigger check `getSetting('buildModeHintSeen', db)`; if absent show hint banner and call `setSetting('buildModeHintSeen', '1', db)` per DS-BUILD.": [
+      {
+        "executionId": "c02ade3a-eefc-4b5d-9e50-0979aa1c03c2",
+        "chatSessionId": "sess_e3810b30-0c6e-46cc-ac9f-ce623768d668",
+        "timestamp": 1796200706738
+      },
+      {
+        "executionId": "c02ade3a-eefc-4b5d-9e50-0979aa1c03c2",
+        "chatSessionId": "sess_e3810b30-0c6e-46cc-ac9f-ce623768d668",
+        "timestamp": 1796200763263
+      }
+    ],
+    "6. Build mode": [
+      {
+        "executionId": "c02ade3a-eefc-4b5d-9e50-0979aa1c03c2",
+        "chatSessionId": "sess_e3810b30-0c6e-46cc-ac9f-ce623768d668",
+        "timestamp": 1796200763304
+      }
+    ],
+    "7.2 Implement `exportBackup(db)` per DS-BCK: read all six tables in parallel, assemble `BackupFile`, `JSON.stringify` to a `Blob`, trigger programmatic `<a download=\"pocket-stacks-YYYY-MM-DD.json\">` click, revoke object URL; no `eval` or `innerHTML` with backup content.": [
+      {
+        "executionId": "3522555b-a4e9-4357-8281-4bebe4d3e17d",
+        "chatSessionId": "sess_4f80eb69-22ed-4386-bf61-1696ec67a7c6",
+        "timestamp": 1796200773994
+      },
+      {
+        "executionId": "3522555b-a4e9-4357-8281-4bebe4d3e17d",
+        "chatSessionId": "sess_4f80eb69-22ed-4386-bf61-1696ec67a7c6",
+        "timestamp": 1796201036043
+      }
+    ],
+    "7.3 Implement `importBackup(file, db)` per DS-BCK: `file.text()` → `JSON.parse` → `BackupFileSchema.parse` (re-throw `ZodError` without touching DB on failure); inside a single Dexie `'rw'` transaction clear all six tables then `bulkAdd` validated rows; call `window.location.reload()` on success.": [
+      {
+        "executionId": "6b6e4aa7-87bd-4fe3-9c88-05dfc086c498",
+        "chatSessionId": "sess_5e8c803c-6534-4c6f-a37f-1cbccb272694",
+        "timestamp": 1796201049708
+      },
+      {
+        "executionId": "6b6e4aa7-87bd-4fe3-9c88-05dfc086c498",
+        "chatSessionId": "sess_5e8c803c-6534-4c6f-a37f-1cbccb272694",
+        "timestamp": 1796201112604
+      }
+    ],
+    "7. Backup and restore": [
+      {
+        "executionId": "6b6e4aa7-87bd-4fe3-9c88-05dfc086c498",
+        "chatSessionId": "sess_5e8c803c-6534-4c6f-a37f-1cbccb272694",
+        "timestamp": 1796201112640
+      }
+    ],
+    "8. Persistent storage and offline badge": [
+      {
+        "executionId": "1c1d8d4e-74ae-4c70-adcb-955978a707bf",
+        "chatSessionId": "sess_f5aff945-b94d-419c-9bee-ca50ebb9b59d",
+        "timestamp": 1796201152955
+      },
+      {
+        "executionId": "1c1d8d4e-74ae-4c70-adcb-955978a707bf",
+        "chatSessionId": "sess_f5aff945-b94d-419c-9bee-ca50ebb9b59d",
+        "timestamp": 1796201210400
+      }
+    ],
+    "8.1 Implement `requestPersistentStorage(db)` per DS-PWA: call `navigator.storage?.persist() ?? false`; write result to settings under key `persistentStorage`; if `false` show a one-time notice and set `persistNoticeShown`.": [
+      {
+        "executionId": "1c1d8d4e-74ae-4c70-adcb-955978a707bf",
+        "chatSessionId": "sess_f5aff945-b94d-419c-9bee-ca50ebb9b59d",
+        "timestamp": 1796201208742
+      }
+    ],
+    "8.2 Implement `useOnlineStatus()` hook per DS-PWA: initialise from `navigator.onLine`; add `'online'`/`'offline'` listeners on `window`; remove on unmount; return current boolean.": [
+      {
+        "executionId": "1c1d8d4e-74ae-4c70-adcb-955978a707bf",
+        "chatSessionId": "sess_f5aff945-b94d-419c-9bee-ca50ebb9b59d",
+        "timestamp": 1796201208983
+      }
+    ],
+    "8.3 Implement `OfflineBadge` per DS-PWA: calls `useOnlineStatus()`; renders nothing when online; when offline renders a fixed-position top bar with text `\"Offline: using works, AI editing paused.\"`, `background: #000`, `color: #fff`, `font-family: var(--font-pixel)`, `min-height: 44px`.": [
+      {
+        "executionId": "1c1d8d4e-74ae-4c70-adcb-955978a707bf",
+        "chatSessionId": "sess_f5aff945-b94d-419c-9bee-ca50ebb9b59d",
+        "timestamp": 1796201209475
+      }
+    ],
+    "8.4 Modify `src/App.tsx` to mount `<OfflineBadge />` at the root level and call `requestPersistentStorage(db)` inside a `useEffect` that runs once on first mount; disable any AI-edit controls when `useOnlineStatus()` is `false` with an explanatory label.": [
+      {
+        "executionId": "1c1d8d4e-74ae-4c70-adcb-955978a707bf",
+        "chatSessionId": "sess_f5aff945-b94d-419c-9bee-ca50ebb9b59d",
+        "timestamp": 1796201210355
+      }
+    ],
+    "9. Checkpoint — Ensure all tests pass": [
+      {
+        "executionId": "206af2ab-8c05-4fb8-8f2b-705a0a02378a",
+        "chatSessionId": "sess_32c851af-11a8-4661-8196-421cc950bc2a",
+        "timestamp": 1796202201451
+      },
+      {
+        "executionId": "206af2ab-8c05-4fb8-8f2b-705a0a02378a",
+        "chatSessionId": "sess_32c851af-11a8-4661-8196-421cc950bc2a",
+        "timestamp": 1796202306339
+      }
+    ],
+    "10.1 Add `fake-indexeddb` to `devDependencies` in `package.json` and configure it in `data.test.ts` to provide an in-memory `IDBFactory` for Dexie in Node/Vitest without jsdom per DS-TST.": [
+      {
+        "executionId": "88503643-1838-4eec-8c55-e527c8bc26d1",
+        "chatSessionId": "sess_4298bd35-9e0f-4907-9356-110e6b1bdcda",
+        "timestamp": 1796203862299
+      },
+      {
+        "executionId": "88503643-1838-4eec-8c55-e527c8bc26d1",
+        "chatSessionId": "sess_4298bd35-9e0f-4907-9356-110e6b1bdcda",
+        "timestamp": 1796204058458
+      }
+    ],
+    "10.2 Build `dbStateArbitrary` per DS-TST: compose `stackArbitrary` (from `src/engine/engine.test.ts`) with `recordRowArbitrary`, `stackVersionRowArbitrary`, `billRowArbitrary`, `importRowArbitrary`, and `settingRowArbitrary` using `fc.record`; do not filter raw `fc.string()` output.": [
+      {
+        "executionId": "88503643-1838-4eec-8c55-e527c8bc26d1",
+        "chatSessionId": "sess_4298bd35-9e0f-4907-9356-110e6b1bdcda",
+        "timestamp": 1796204058841
+      },
+      {
+        "executionId": "88503643-1838-4eec-8c55-e527c8bc26d1",
+        "chatSessionId": "sess_4298bd35-9e0f-4907-9356-110e6b1bdcda",
+        "timestamp": 1796204161054
+      }
+    ],
+    "10. Property tests": [
+      {
+        "executionId": "88503643-1838-4eec-8c55-e527c8bc26d1",
+        "chatSessionId": "sess_4298bd35-9e0f-4907-9356-110e6b1bdcda",
+        "timestamp": 1796204161086
+      }
+    ],
+    "11. Final checkpoint — Ensure all tests pass": [
+      {
+        "executionId": "d0c2b04c-761b-4e9a-b2f8-c2f56534beef",
+        "chatSessionId": "sess_5a40eac9-e654-46bc-8d6d-8133a47baf53",
+        "timestamp": 1796204364036
+      },
+      {
+        "executionId": "d0c2b04c-761b-4e9a-b2f8-c2f56534beef",
+        "chatSessionId": "sess_5a40eac9-e654-46bc-8d6d-8133a47baf53",
+        "timestamp": 1796204436607
+      }
+    ]
+  }
+}
