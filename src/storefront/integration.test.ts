@@ -182,6 +182,10 @@ describe('infra/template.yaml', () => {
     expect(t).toMatch(/GEMINI_API_KEY: !Ref GeminiApiKey/)
     expect(t).not.toMatch(/AIza[0-9A-Za-z_-]{20,}/)
   })
+  it('has an optional fallback model parameter that is empty by default', () => {
+    expect(t).toMatch(/GeminiFallbackModelId:\n\s+Type: String\n\s+Default: ''/)
+    expect(t).toMatch(/GEMINI_FALLBACK_MODEL_ID: !Ref GeminiFallbackModelId/)
+  })
   it('has no Bedrock permission or parameter', () => {
     expect(t).not.toMatch(/bedrock/i)
   })

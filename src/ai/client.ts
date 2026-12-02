@@ -18,7 +18,7 @@ export class AIError extends Error {
 export class RateLimitError extends AIError {
   readonly retryAfterSeconds: number
   constructor(retryAfterSeconds: number) {
-    super(`Rate limited. Retry after ${retryAfterSeconds}s.`)
+    super(`You are sending messages too fast. Wait ${retryAfterSeconds} seconds and try again.`)
     this.retryAfterSeconds = retryAfterSeconds
     this.name = 'RateLimitError'
   }
@@ -45,14 +45,28 @@ export class AIDailyCapError extends AIError {
   }
 }
 
-export const AI_BUSY_MESSAGE =
-  'The AI is busy right now (the free usage limit was reached). Please wait a minute and try again. You can still use and edit your apps by hand.'
+export const AI_BUSY_MESSAGE = 'The AI is busy right now. Please try again in a moment.'
+export const AI_RATE_LIMIT_MESSAGE =
+  'The AI has reached its free usage limit for the moment. Wait a minute, then try again.'
+export const AI_OFFLINE_MESSAGE = 'You are offline. Connect to the internet to use the AI. Your apps still work.'
+export const AI_INVALID_MESSAGE =
+  "The AI's answer did not fit, so nothing was changed. Try again, or describe it a little differently."
+export const AI_REJECTED_MESSAGE = 'The AI could not take that message. Try a shorter or simpler one.'
+export const AI_UNREACHABLE_MESSAGE = 'Could not reach the AI. Check your connection and try again.'
 
-/** Gemini's free-tier rate limit was hit. Not retried automatically. */
+/** The AI service failed or is overloaded (HTTP 5xx). */
 export class AIBusyError extends AIError {
   constructor() {
     super(AI_BUSY_MESSAGE)
     this.name = 'AIBusyError'
+  }
+}
+
+/** Gemini's free-tier rate limit was hit. Not retried automatically. */
+export class AIRateLimitedError extends AIError {
+  constructor() {
+    super(AI_RATE_LIMIT_MESSAGE)
+    this.name = 'AIRateLimitedError'
   }
 }
 
@@ -99,12 +113,12 @@ export async function callAI(
       body: JSON.stringify(body),
     })
   } catch {
-    throw new AIError('Could not reach the AI service. Check your connection.')
+    throw new AIError(AI_UNREACHABLE_MESSAGE)
   }
   if (response.status === 429) {
     const data = await readJson(response)
     if (errorCode(data) === 'ai_daily_cap') throw new AIDailyCapError()
-    if (errorCode(data) === 'ai_rate_limited') throw new AIBusyError()
+    if (errorCode(data) === 'ai_rate_limited') throw new AIRateLimitedError()
     const ra = (data as { retryAfter?: unknown } | undefined)?.retryAfter
     throw new RateLimitError(typeof ra === 'number' ? ra : 60)
   }
@@ -112,9 +126,14 @@ export async function callAI(
     const data = await readJson(response.clone())
     if (errorCode(data) === 'ai_not_configured') throw new AINotConfiguredError()
   }
-  if (!response.ok) {
-    throw new AIError((await response.text()) || 'AI request failed')
+  // Never pass the server's body on to the user. It can be JSON or an error code.
+  if (response.status >= 500) throw new AIBusyError()
+  if (!response.ok) throw new AIError(AI_REJECTED_MESSAGE)
+  let raw: unknown
+  try {
+    raw = await response.json()
+  } catch {
+    throw new AIError(AI_INVALID_MESSAGE)
   }
-  const raw: unknown = await response.json()
   return raw
 }

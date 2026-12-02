@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { AIBusyError, callAI } from './client'
+import { AIRateLimitedError, callAI } from './client'
 import { handler, invokeModel, isAiConfigured } from '../../infra/handler'
 
 const KEY = 'test-key-123'
@@ -65,7 +65,7 @@ describe('Gemini REST call', () => {
 
   it('returns 502 for other Gemini failures and for non-JSON output', async () => {
     vi.spyOn(console, 'log').mockImplementation(() => {})
-    vi.stubGlobal('fetch', vi.fn(async () => new Response('boom', { status: 500 })))
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('boom', { status: 400 })))
     expect((await handler(createEvent('t-500'))).statusCode).toBe(502)
     vi.stubGlobal(
       'fetch',
@@ -94,14 +94,14 @@ describe('client friendly message for the Gemini limit', () => {
     vi.unstubAllEnvs()
     vi.unstubAllGlobals()
   })
-  it('maps ai_rate_limited to AIBusyError, which is not auto-retried', async () => {
+  it('maps ai_rate_limited to AIRateLimitedError, which is not auto-retried', async () => {
     vi.stubEnv('VITE_AI_API_URL', 'https://x.test')
     vi.stubGlobal(
       'fetch',
       vi.fn(async () => new Response(JSON.stringify({ error: 'ai_rate_limited', retryAfter: 60 }), { status: 429 })),
     )
     const err = await callAI({ mode: 'create', message: 'hi' }, 't').catch((e: unknown) => e)
-    expect(err).toBeInstanceOf(AIBusyError)
-    expect((err as Error).message).toMatch(/AI is busy/)
+    expect(err).toBeInstanceOf(AIRateLimitedError)
+    expect((err as Error).message).toMatch(/free usage limit/)
   })
 })

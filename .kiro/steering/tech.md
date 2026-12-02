@@ -11,7 +11,7 @@ inclusion: always
 - Local data: IndexedDB through Dexie (`src/data/`).
 - Offline: `vite-plugin-pwa` (Workbox) precaches the app shell.
 - PDF bills: jsPDF, generated on the device.
-- AI: one AWS Lambda behind API Gateway calling the Google Gemini REST API (free tier) with `fetch`, no SDK (`infra/`). Requests ask for JSON output. `GEMINI_API_KEY` and `GEMINI_MODEL_ID` are environment variables, never hard-coded. For `npm run dev`, a Vite middleware serves `/api/ai` with the same handler and reads `infra/.env` (git-ignored; copy `infra/.env.example`).
+- AI: one AWS Lambda behind API Gateway calling the Google Gemini REST API (free tier) with `fetch`, no SDK (`infra/`). Requests ask for JSON output. `GEMINI_API_KEY` and `GEMINI_MODEL_ID` are environment variables, never hard-coded. HTTP 500 and 503 are retried up to 3 times within 24 seconds. The optional `GEMINI_FALLBACK_MODEL_ID` is used for the last attempt. For `npm run dev`, a Vite middleware serves `/api/ai` with the same handler and reads `infra/.env` (git-ignored; copy `infra/.env.example`).
 - Tests: Vitest for unit tests, fast-check for property-based tests.
 - Hosting: AWS Amplify (static hosting).
 - Storefront backend: AWS SAM (`infra/template.yaml`), one HTTP API, Lambda on Node 22, one on-demand DynamoDB table with TTL. Only published storefronts and customer orders are stored there.

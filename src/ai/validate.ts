@@ -11,6 +11,7 @@ import {
 } from '../schema/stack'
 import { callAI, type AIRequest } from './client'
 import { buildRepairInfo } from './repair'
+import { sanitizeAIResult } from './sanitize'
 
 // No eval / new Function / innerHTML with AI output anywhere in this file.
 
@@ -154,11 +155,12 @@ export async function fetchAndValidate(
   deviceToken: string,
 ): Promise<Stack | PatchWithInverse[]> {
   const raw = await callAI(request, deviceToken)
+  let result: Stack | PatchWithInverse[]
   try {
-    return validateFor(raw, request.mode)
+    result = validateFor(raw, request.mode)
   } catch (err) {
     if (!(err instanceof AIValidationError)) throw err
-    return repairLoop(
+    result = await repairLoop(
       raw,
       request.mode,
       new z.ZodError(err.zodIssues),
@@ -167,4 +169,6 @@ export async function fetchAndValidate(
       deviceToken,
     )
   }
+  // Last step before anything is saved: no invented phone number, currency INR unless the user said otherwise.
+  return sanitizeAIResult(result, { message: request.message, stack: request.stack })
 }

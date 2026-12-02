@@ -64,7 +64,7 @@ function devAiPlugin(): Plugin {
     configureServer(server) {
       if (process.env.VITEST) return
       const fileEnv = loadEnv('development', resolve(server.config.root, 'infra'), '')
-      for (const k of ['GEMINI_API_KEY', 'GEMINI_MODEL_ID', 'AI_DAILY_CAP']) {
+      for (const k of ['GEMINI_API_KEY', 'GEMINI_MODEL_ID', 'GEMINI_FALLBACK_MODEL_ID', 'AI_DAILY_CAP']) {
         if (!process.env[k] && fileEnv[k]) process.env[k] = fileEnv[k]
       }
       if (!process.env.GEMINI_API_KEY || !process.env.GEMINI_MODEL_ID) {

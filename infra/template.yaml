@@ -17,6 +17,10 @@ Parameters:
     Type: String
     Description: Gemini model id used by the AI route. Supplied at deploy time, never hard-coded.
     MinLength: 1
+  GeminiFallbackModelId:
+    Type: String
+    Default: ''
+    Description: Optional Gemini model id for the last retry when the main model answers 500 or 503. Empty means no fallback.
   ThrottlingRateLimit:
     Type: Number
     Default: 10
@@ -97,6 +101,7 @@ Resources:
           TABLE_NAME: !Ref OrderStoreTable
           GEMINI_API_KEY: !Ref GeminiApiKey
           GEMINI_MODEL_ID: !Ref GeminiModelId
+          GEMINI_FALLBACK_MODEL_ID: !Ref GeminiFallbackModelId
           ALLOWED_ORIGIN: !Ref AppOrigin
       Policies:
         - Version: '2012-10-17'

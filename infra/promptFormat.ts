@@ -148,7 +148,9 @@ const RULES = [
   '- A formula field has an "expr". Expression syntax: numbers (12, 0.5), field names, strings in single quotes, + - * /, comparisons = != < > <= >=, "and" / "or", if(cond, a, b), sum(field), count(), days(dateA, dateB). Example: "price - advance". Nothing else is allowed. It must be 500 characters or fewer.',
   '- A question has "from" (a collection name), an optional "where" (a formula expression over that collection\'s fields, true when not 0, for example "paid = 0" or "stock < reorderAt"), an optional "sort" and an optional "total" (a formula such as "sum(balance)"). Checkbox fields are 1 when ticked and 0 when not.',
   '- money fields hold plain amounts. A storefront product price is priceMinorUnits, a whole number in the smallest unit (paise or cents): 120.50 is 12050.',
-  '- Storefront product ids are unique. themeId is one of "default", "warm", "dark". currency is a 3-letter code. whatsapp is digits only with the country code, or "" when unknown.',
+  '- Storefront product ids are unique. themeId is one of "default", "warm", "dark". currency is a 3-letter code. whatsapp is digits only with the country code.',
+  '- NEVER invent a phone number. Write storefront.whatsapp as "" and leave settings.whatsapp out, unless the user\'s message contains that exact number. Keep the number the current stack already has. Do not use placeholder numbers such as 1234567890 or 9999999999.',
+  '- The currency is "INR" (in settings.currency and storefront.currency) unless the user\'s words say another currency. Keep the currency the current stack already uses.',
   '- Add a storefront only when the user sells products. Otherwise leave it out.',
   '- Strings are at most 500 characters unless a smaller limit is shown. Do not add keys that are not listed. Omit optional keys you do not need instead of writing null.',
 ].join('\n')
@@ -216,7 +218,7 @@ export const EXAMPLE_STACK = {
     tagline: 'Hot tea, fresh snacks',
     themeId: 'warm',
     currency: 'INR',
-    whatsapp: '919876543210',
+    whatsapp: '',
     products: [
       { id: 'masala-chai', name: 'Masala Chai', description: 'Spiced tea with milk', priceMinorUnits: 1500, category: 'Tea', emoji: '🍵', available: true },
     ],

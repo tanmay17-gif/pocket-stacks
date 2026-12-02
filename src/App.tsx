@@ -243,7 +243,14 @@ function HomeScreen({
         </div>
       </div>
       <div style={{ height: 120 }} />
-      <ChatEditor stackId={null} db={db} onCreated={onOpen} />
+      <ChatEditor
+        stackId={null}
+        db={db}
+        onCreated={(id, message) => {
+          onOpen(id)
+          if (message) setNotice(message)
+        }}
+      />
     </>
   )
 }
@@ -279,7 +286,7 @@ export default function App() {
       <OfflineBadge />
       <div className="w-full max-w-sm">
         {notice !== null && (
-          <div role="alert" className="font-body" style={{ border: '2px solid #000', background: '#fff', padding: 8, marginBottom: 8, minHeight: 44 }}>
+          <div role="alert" className="font-body" style={{ border: '2px solid #000', background: '#fff', padding: 8, marginBottom: 8, minHeight: 44, whiteSpace: 'pre-line' }}>
             {notice}{' '}
             <button type="button" className="retro-btn" onClick={() => setNotice(null)} style={{ minHeight: 44, minWidth: 44 }}>
               OK

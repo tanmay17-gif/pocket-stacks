@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { AIError } from '../ai/client'
 import { getOrCreateDeviceToken } from '../ai/deviceToken'
-import { OfflineError, withOnlineGuard, withRateLimitGuard } from '../ai/guard'
+import { withOnlineGuard, withRateLimitGuard } from '../ai/guard'
+import { createdMessage, editedMessage, friendlyErrorText } from '../ai/messages'
 import { applyAIPatch, createStackFromAI } from '../ai/pipeline'
-import { AIValidationError, fetchAndValidate } from '../ai/validate'
+import { fetchAndValidate } from '../ai/validate'
 import type { PocketStacksDB } from '../data/db'
 import { getStack } from '../data/repositories/stacksRepo'
 import { useOnlineStatus } from '../data/storage'
@@ -13,7 +13,8 @@ export interface ChatEditorProps {
   /** null = no stack selected yet (create mode). */
   stackId: string | null
   db: PocketStacksDB
-  onCreated?: (stackId: string) => void
+  /** `message` is what the chat said, so the screen that opens next can show it too. */
+  onCreated?: (stackId: string, message?: string) => void
   onEdited?: () => void
 }
 
@@ -79,14 +80,13 @@ function makeMessage(role: 'user' | 'ai', text: string): ChatMessage {
   return { id: `m${Date.now()}-${messageCounter}`, role, text, timestamp: Date.now() }
 }
 
-/** Maps any failure to a plain-English message (never raw Zod issues). */
-function errorText(err: unknown): string {
-  if (err instanceof OfflineError) return 'AI editing paused — you are offline.'
-  if (err instanceof AIValidationError) {
-    return "I couldn't turn that into a valid change. Try rephrasing your request."
-  }
-  if (err instanceof AIError) return err.message
-  return 'Something went wrong while applying that change. Nothing was changed.'
+/** Resends the last message after a failure. Disabled while offline. */
+export function TryAgainButton({ onRetry, disabled }: { onRetry: () => void; disabled?: boolean }) {
+  return (
+    <button type="button" className="retro-btn" disabled={disabled} onClick={onRetry} style={{ minHeight: 44, marginBottom: 8 }}>
+      Try again
+    </button>
+  )
 }
 
 /** Persistent bottom chat drawer (DS-CHAT). */
@@ -97,6 +97,8 @@ export function ChatEditor({ stackId, db, onCreated, onEdited }: ChatEditorProps
   const [isLoading, setIsLoading] = useState(false)
   const [minimised, setMinimised] = useState(false)
   const [countdown, setCountdown] = useState<number | null>(null)
+  /** The message to resend when the last request failed. */
+  const [retryText, setRetryText] = useState<string | null>(null)
   const isOnline = useOnlineStatus()
 
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null)
@@ -140,11 +142,13 @@ export function ChatEditor({ stackId, db, onCreated, onEdited }: ChatEditorProps
     [addMessage, clearTimer],
   )
 
-  const handleSend = async () => {
-    const text = input.trim()
-    if (text === '' || isLoading) return
-    addMessage('user', text)
-    setInput('')
+  const send = async (text: string, echo: boolean) => {
+    if (isLoading) return
+    if (echo) {
+      addMessage('user', text)
+      setInput('')
+    }
+    setRetryText(null)
     setIsLoading(true)
     try {
       const deviceToken = await getOrCreateDeviceToken(db)
@@ -164,20 +168,26 @@ export function ChatEditor({ stackId, db, onCreated, onEdited }: ChatEditorProps
       if (Array.isArray(result)) {
         if (stackId === null) throw new Error('Unexpected edit response')
         await applyAIPatch(stackId, result, db)
-        addMessage('ai', `Applied ${result.length} ${result.length === 1 ? 'patch' : 'patches'}.`)
+        addMessage('ai', editedMessage(result, existing))
         onEdited?.()
       } else {
         const newId = await createStackFromAI(result, db)
-        addMessage('ai', 'Created your stack.')
-        onCreated?.(newId)
+        const message = createdMessage(result)
+        addMessage('ai', message)
+        onCreated?.(newId, message)
       }
     } catch (err) {
-      addMessage('ai', errorText(err))
+      addMessage('ai', friendlyErrorText(err))
+      setRetryText(text)
     } finally {
       setIsLoading(false)
     }
   }
-
+  const handleSend = () => {
+    const text = input.trim()
+    if (text === '') return
+    void send(text, true)
+  }
   const toggleVoice = () => {
     if (isListening) {
       recognitionRef.current?.stop()
@@ -303,6 +313,9 @@ export function ChatEditor({ stackId, db, onCreated, onEdited }: ChatEditorProps
             />
           </div>
         )}
+        {retryText !== null && !isLoading && (
+          <TryAgainButton disabled={!isOnline || countdown !== null} onRetry={() => void send(retryText, false)} />
+        )}
       </div>
 
       <div style={{ display: 'flex', gap: 8, padding: 12, borderTop: '2px solid #000' }}>
@@ -330,7 +343,7 @@ export function ChatEditor({ stackId, db, onCreated, onEdited }: ChatEditorProps
           type="button"
           className="retro-btn"
           disabled={disabled}
-          onClick={() => void handleSend()}
+          onClick={handleSend}
           style={{ minHeight: 44 }}
         >
           Send
