@@ -55,8 +55,8 @@ const questionArbitrary: fc.Arbitrary<Question> = fc.record({
 // ── patchArbitrary (DS-TST, REQ-8.6) ─────────────────────────────────────────
 // Each arm builds a forward patch and its inverse together, so every pair is
 // structurally valid by construction. No `.filter`.
-// Note: there is no removeComponent patch type, so addComponent's inverse is
-// an updateComponent that restores a previous component at the same index.
+// Note: the app's real inverse of addComponent is removeComponent (the AI prompt uses it). This generator
+// keeps an updateComponent inverse, which is enough for the structural properties below.
 
 export interface PatchPair {
   patch: Patch

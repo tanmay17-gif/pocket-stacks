@@ -87,8 +87,8 @@ function recordData(order: Order): Record<string, unknown> {
 
 /**
  * Imports Orders as Local_Records of stack `stackId`. Orders that fail validation are
- * skipped (REQ-7.9). An Order already imported leaves its record unchanged, except that a
- * move to cancelled marks the record cancelled (REQ-7.3, 7.7). Safe to call repeatedly with
+ * skipped (REQ-7.9). An Order already imported keeps its record, and only the record's
+ * status (and the cancelled mark) follows the order (REQ-7.3, 7.7). Safe to call repeatedly with
  * the same Orders (REQ-7.4).
  */
 export async function importOrders(
@@ -125,9 +125,12 @@ export async function importOrders(
     for (const order of valid) {
       const found = byOrderId.get(order.orderId)
       if (found) {
-        if (order.status === 'cancelled' && found.data['cancelled'] !== true) {
+        // Keep the record's status in step with the order, so an order that was accepted, made ready or
+        // delivered no longer counts as new. Nothing else the owner edited (paid, notes) is touched.
+        const cancelled = found.data['cancelled'] === true || order.status === 'cancelled'
+        if (found.data['status'] !== order.status || found.data['cancelled'] !== cancelled) {
           await db.records.update(found.id, {
-            data: { ...found.data, status: 'cancelled', cancelled: true },
+            data: { ...found.data, status: order.status, cancelled },
           })
         }
         continue

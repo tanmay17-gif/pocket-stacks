@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { PocketStacksDB } from '../data/db'
 import type { Order, OrderStatus } from '../storefront/api/contract'
+import { importOrders } from '../storefront/orderImporter'
 import {
   changeOrderStatus,
   countNewOrders,
@@ -94,12 +95,14 @@ export function useOrdersInbox(db: PocketStacksDB, stackId: string): OrdersInbox
       if (result.kind === 'updated' || result.kind === 'conflict') {
         // On a 409 the response carries the current order, so the list shows its status (6.20).
         setOrders((cur) => mergeOrders(cur, [result.order]))
+        // Update the local record now, so the Home dashboard stops counting it as new without waiting for a poll.
+        void importOrders([result.order], stackId, db).catch(() => undefined)
       } else if (result.kind === 'unauthorized') {
         setAuthRejected(true)
       }
       return result
     },
-    [pub],
+    [pub, stackId, db],
   )
 
   return { orders, newCount: countNewOrders(orders), authRejected, soundOn, published: pub !== null, setSound, changeStatus }

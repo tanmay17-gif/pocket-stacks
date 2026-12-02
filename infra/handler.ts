@@ -1,21 +1,31 @@
 import { z } from 'zod'
+import { MAX_REPAIR_ERRORS, MAX_REPAIR_ERROR_LENGTH, MAX_REPAIR_OUTPUT_LENGTH } from '../src/ai/repair.js'
 import { StackSchema } from '../src/schema/stack.js'
+import { buildSystemPrompt } from './promptFormat.js'
 import type { AIRequestBody } from './types.js'
 
 // ---------------------------------------------------------------------------
 // Request schema (DS-LAMBDA)
 // ---------------------------------------------------------------------------
 
+/** Sent only on the repair attempt: the answer that failed validation and why. */
+const RepairSchema = z.object({
+  previousOutput: z.string().max(MAX_REPAIR_OUTPUT_LENGTH),
+  errors: z.array(z.string().max(MAX_REPAIR_ERROR_LENGTH)).max(MAX_REPAIR_ERRORS),
+})
+
 export const AIRequestBodySchema = z.discriminatedUnion('mode', [
   z.object({
     mode: z.literal('create'),
     message: z.string().min(1).max(2000),
     stack: StackSchema.optional(),
+    repair: RepairSchema.optional(),
   }),
   z.object({
     mode: z.literal('edit'),
     message: z.string().min(1).max(2000),
     stack: StackSchema, // required for edit
+    repair: RepairSchema.optional(),
   }),
 ])
 
@@ -38,42 +48,29 @@ export interface LambdaResult {
 }
 
 // ---------------------------------------------------------------------------
-// Prompts (DS-LAMBDA)
+// Prompts (DS-LAMBDA). The format description lives in promptFormat.ts.
 // ---------------------------------------------------------------------------
 
-const PATCH_TYPES =
-  'addField, removeField, renameCard, addComponent, updateComponent, setFormula, addQuestion, setStorefront, updateProduct'
+export { buildSystemPrompt }
 
-const STOREFRONT_SHAPE =
-  'Optional "storefront": { shopName, tagline?, themeId, currency (3 letters), whatsapp, products: up to 50 of ' +
-  '{ id (unique), name, description, priceMinorUnits (non-negative integer, e.g. paise or cents), category, emoji? (max 16 characters), available (boolean) } }.'
-
-export function buildSystemPrompt(mode: 'create' | 'edit'): string {
-  if (mode === 'create') {
-    return [
-      'You are the stack builder for Pocket Stacks, an app where users build small personal apps called stacks.',
-      "Create a new stack from the user's description.",
-      'Respond with a single valid JSON object that matches the Stack shape (name, cards, and their components).',
-      `If the user describes a shop with products to sell, also include a storefront. ${STOREFRONT_SHAPE}`,
-      'Output only the JSON object. No markdown, no code fences, no commentary.',
-    ].join('\n')
-  }
-  return [
-    'You are the stack editor for Pocket Stacks, an app where users build small personal apps called stacks.',
-    "You receive the user's change request and the current stack as JSON. Apply the request as a list of patch operations.",
-    'Respond with a single JSON array of patch objects, in the order they should be applied.',
-    `Each patch has a "type" (one of: ${PATCH_TYPES}) plus that type's fields, and an "inverse" field holding the patch that exactly undoes it.`,
-    `Use setStorefront ({ storefront, previous }) to add, replace or remove the whole storefront, and updateProduct ({ productId, product, previous }) to change one product. Storefront shape: ${STOREFRONT_SHAPE}`,
-    'Output only the JSON array. No markdown, no code fences, no commentary.',
-  ].join('\n')
-}
-
-/** Combines the user message with the stack structure. Never includes records. */
+/**
+ * Combines the user message with the stack structure. Never includes records. In a repair attempt it also
+ * carries the invalid answer and the validation errors so the model can correct exactly those.
+ */
 export function buildUserContent(body: AIRequestBody): string {
-  if (body.mode === 'edit') {
-    return `${body.message}\n\nCurrent stack JSON:\n${JSON.stringify(body.stack)}`
+  const parts: string[] = [body.message]
+  if (body.mode === 'edit') parts.push(`Current stack JSON:\n${JSON.stringify(body.stack)}`)
+  if (body.repair) {
+    parts.push(
+      [
+        'REPAIR: your previous answer to this request failed validation.',
+        `Previous answer:\n${body.repair.previousOutput}`,
+        `Validation errors:\n${body.repair.errors.map((e) => `- ${e}`).join('\n')}`,
+        'Return the complete corrected JSON in the required format. Fix every error. Output only the JSON.',
+      ].join('\n\n'),
+    )
   }
-  return body.message
+  return parts.join('\n\n')
 }
 
 // ---------------------------------------------------------------------------

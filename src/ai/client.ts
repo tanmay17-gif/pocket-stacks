@@ -1,9 +1,10 @@
 import type { Stack } from '../schema/stack'
+import type { RepairInfo } from './repair'
 import type { PatchWithInverse } from './validate'
 
 export type AIRequest =
-  | { mode: 'create'; message: string; stack?: Stack }
-  | { mode: 'edit'; message: string; stack: Stack }
+  | { mode: 'create'; message: string; stack?: Stack; repair?: RepairInfo }
+  | { mode: 'edit'; message: string; stack: Stack; repair?: RepairInfo }
 
 export type AIResponse = { result: Stack } | { patches: PatchWithInverse[] }
 
@@ -81,6 +82,7 @@ export async function callAI(
     mode: request.mode,
     message: request.message,
     stack: request.stack,
+    repair: request.repair,
   }
   const url = (import.meta.env.VITE_AI_API_URL ?? import.meta.env.VITE_API_URL) as
     | string

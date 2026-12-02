@@ -4,8 +4,9 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "build": "esbuild storefrontHandler.ts --bundle --platform=node --target=node22 --format=esm --outfile=dist/storefrontHandler.mjs",
-    "typecheck": "tsc --noEmit"
+    "build": "esbuild storefrontHandler.ts --bundle --platform=node --target=node22 --format=esm --alias:zod=./node_modules/zod --outfile=dist/storefrontHandler.mjs",
+    "typecheck": "tsc --noEmit",
+    "try-model": "esbuild tryModel.ts --bundle --platform=node --target=node22 --format=esm --alias:zod=./node_modules/zod --outfile=dist/tryModel.mjs --log-level=warning && node dist/tryModel.mjs"
   },
   "dependencies": {
     "@aws-sdk/client-dynamodb": "^3.1184.0",

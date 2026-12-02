@@ -323,6 +323,12 @@
   background: var(--ps-color-surface);
   color: var(--ps-color-text-muted);
   text-align: center;
+  /* The page sets overflow-wrap: anywhere, which lets a flex item shrink below one word and
+     split "Delivered" mid-word on a 360px screen. Labels may wrap between words only. */
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: none;
+  min-width: min-content;
 }
 
 .ps-timeline__step--done {

@@ -10,6 +10,7 @@ import {
   type Stack,
 } from '../schema/stack'
 import { callAI, type AIRequest } from './client'
+import { buildRepairInfo } from './repair'
 
 // No eval / new Function / innerHTML with AI output anywhere in this file.
 
@@ -128,26 +129,26 @@ function validateFor(
 }
 
 /**
- * One repair attempt. Throws AIValidationError if the repaired response is
+ * One repair attempt. Sends the original request again together with the invalid answer and the validation
+ * errors, so the model can fix exactly what failed. Throws AIValidationError if the repaired response is
  * also invalid; never retries again (REQ-3.5).
  */
 export async function repairLoop(
-  _raw: unknown,
+  raw: unknown,
   mode: 'create' | 'edit',
   zodError: z.ZodError,
-  _originalMsg: string,
+  originalMsg: string,
   stack: Stack | undefined,
   deviceToken: string,
 ): Promise<Stack | PatchWithInverse[]> {
-  const message = 'Fix this JSON output. Validation error: ' + zodError.message
+  const repair = buildRepairInfo(unwrap(raw, mode), zodError.issues)
   const request: AIRequest =
     mode === 'edit' && stack !== undefined
-      ? { mode: 'edit', message, stack }
-      : { mode: 'create', message, stack }
+      ? { mode: 'edit', message: originalMsg, stack, repair }
+      : { mode: 'create', message: originalMsg, stack, repair }
   const repaired = await callAI(request, deviceToken)
   return validateFor(repaired, mode)
 }
-
 export async function fetchAndValidate(
   request: AIRequest,
   deviceToken: string,

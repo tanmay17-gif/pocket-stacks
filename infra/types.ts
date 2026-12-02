@@ -6,6 +6,8 @@ export interface AIRequestBody {
   message: string
   /** Required when mode === "edit", optional for "create". */
   stack?: Stack
+  /** Repair attempt only: the invalid answer and the validation errors. */
+  repair?: { previousOutput: string; errors: string[] }
 }
 
 export interface PatchWithInverse {

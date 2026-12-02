@@ -24,6 +24,8 @@ export type Patch =
   | { type: 'removeField'; collectionName: string; fieldName: string }
   | { type: 'renameCard'; cardId: string; newTitle: string; oldTitle: string }
   | { type: 'addComponent'; cardId: string; component: Component }
+  // Inverse of addComponent: removes the component at `componentIndex` (kept for the redo-free undo).
+  | { type: 'removeComponent'; cardId: string; componentIndex: number; component: Component }
   | {
       type: 'updateComponent'
       cardId: string
@@ -159,6 +161,12 @@ export const PatchSchema: z.ZodType<Patch> = z.discriminatedUnion('type', [
   z.object({
     type: z.literal('addComponent'),
     cardId: z.string(),
+    component: ComponentSchema,
+  }),
+  z.object({
+    type: z.literal('removeComponent'),
+    cardId: z.string(),
+    componentIndex: z.number().int().min(0),
     component: ComponentSchema,
   }),
   z.object({

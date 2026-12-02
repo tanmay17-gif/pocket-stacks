@@ -91,6 +91,8 @@ function StackScreen({
   const [shopOpen, setShopOpen] = useState(false)
   const [ordersOpen, setOrdersOpen] = useState(false)
   const inbox = useOrdersInbox(db, row.id)
+  // The chat drawer is fixed to the bottom and would cover a sheet's buttons, so it hides while any sheet is open.
+  const sheetOpen = editing !== null || history || importing || publishing || shopOpen || ordersOpen
   const firstCollection = Object.keys(stack.collections)[0]
 
   const runtime: Runtime = useMemo(
@@ -177,7 +179,10 @@ function StackScreen({
         />
       )}
       <div style={{ height: 120 }} />
-      <ChatEditor stackId={row.id} db={db} />
+      {/* Hidden, not unmounted, so the conversation survives closing a sheet. */}
+      <div style={{ display: sheetOpen ? 'none' : 'contents' }}>
+        <ChatEditor stackId={row.id} db={db} />
+      </div>
     </>
   )
 }

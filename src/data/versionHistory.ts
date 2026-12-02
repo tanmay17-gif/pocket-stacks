@@ -58,6 +58,18 @@ export function applyPatchToStack(stack: Stack, patch: Patch): Stack {
       cardOf(copy, patch.cardId).components.push(patch.component)
       break
     }
+    case 'removeComponent': {
+      const card = cardOf(copy, patch.cardId)
+      if (
+        !Number.isInteger(patch.componentIndex) ||
+        patch.componentIndex < 0 ||
+        patch.componentIndex >= card.components.length
+      ) {
+        throw new Error(`Component index out of range: ${patch.componentIndex}`)
+      }
+      card.components.splice(patch.componentIndex, 1)
+      break
+    }
     case 'updateComponent': {
       const card = cardOf(copy, patch.cardId)
       if (
