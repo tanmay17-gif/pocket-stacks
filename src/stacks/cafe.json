@@ -1,0 +1,71 @@
+{
+  "schemaVersion": 1,
+  "name": "Corner Café",
+  "version": 1,
+  "collections": {
+    "sales": {
+      "fields": [
+        { "name": "item", "type": "text", "required": true },
+        { "name": "quantity", "type": "number", "required": true },
+        { "name": "amount", "type": "money", "required": true },
+        { "name": "paid", "type": "checkbox" }
+      ]
+    }
+  },
+  "cards": [
+    {
+      "id": "home",
+      "title": "Corner Café",
+      "components": [
+        { "type": "text", "content": "Tap SHOP to edit your menu, then PUBLISH to share it with customers." },
+        { "type": "button", "label": "Add Sale", "actions": [{ "type": "goto", "card": "new-sale" }] },
+        { "type": "button", "label": "All Sales", "actions": [{ "type": "goto", "card": "sales" }] }
+      ]
+    },
+    {
+      "id": "new-sale",
+      "title": "Add Sale",
+      "components": [
+        { "type": "form", "collection": "sales", "fields": ["item", "quantity", "amount", "paid"] },
+        {
+          "type": "button",
+          "label": "Save",
+          "actions": [
+            { "type": "save", "collection": "sales" },
+            { "type": "goto", "card": "home" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sales",
+      "title": "Sales",
+      "components": [
+        { "type": "table", "from": "sales", "columns": ["item", "quantity", "amount", "paid"] },
+        { "type": "button", "label": "← Back", "actions": [{ "type": "goto", "card": "home" }] }
+      ]
+    }
+  ],
+  "questions": [
+    { "id": "unpaid-sales", "label": "Unpaid sales", "from": "sales", "where": "paid = 0" },
+    { "id": "total-sales", "label": "Total sales", "from": "sales", "total": "sum(amount)" }
+  ],
+  "settings": { "shopName": "Corner Café", "currency": "INR" },
+  "storefront": {
+    "shopName": "Corner Café",
+    "tagline": "Fresh coffee and warm snacks",
+    "themeId": "warm",
+    "currency": "INR",
+    "whatsapp": "",
+    "products": [
+      { "id": "cafe-espresso", "name": "Espresso", "description": "Strong single shot", "priceMinorUnits": 8000, "category": "Coffee", "emoji": "☕", "available": true },
+      { "id": "cafe-cappuccino", "name": "Cappuccino", "description": "Espresso with steamed milk foam", "priceMinorUnits": 12000, "category": "Coffee", "emoji": "☕", "available": true },
+      { "id": "cafe-cold-coffee", "name": "Cold Coffee", "description": "Iced and creamy", "priceMinorUnits": 14000, "category": "Coffee", "emoji": "🧊", "available": true },
+      { "id": "cafe-masala-chai", "name": "Masala Chai", "description": "Spiced tea with milk", "priceMinorUnits": 6000, "category": "Tea", "emoji": "🍵", "available": true },
+      { "id": "cafe-sandwich", "name": "Veg Sandwich", "description": "Grilled, with mint chutney", "priceMinorUnits": 10000, "category": "Snacks", "emoji": "🥪", "available": true },
+      { "id": "cafe-croissant", "name": "Butter Croissant", "description": "Baked fresh every morning", "priceMinorUnits": 9000, "category": "Snacks", "emoji": "🥐", "available": true },
+      { "id": "cafe-brownie", "name": "Chocolate Brownie", "description": "Warm, with a gooey centre", "priceMinorUnits": 11000, "category": "Desserts", "emoji": "🍫", "available": true },
+      { "id": "cafe-cheesecake", "name": "Blueberry Cheesecake", "description": "Sold out today", "priceMinorUnits": 16000, "category": "Desserts", "emoji": "🍰", "available": false }
+    ]
+  }
+}

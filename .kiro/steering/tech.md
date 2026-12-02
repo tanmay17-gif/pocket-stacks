@@ -11,9 +11,11 @@ inclusion: always
 - Local data: IndexedDB through Dexie (`src/data/`).
 - Offline: `vite-plugin-pwa` (Workbox) precaches the app shell.
 - PDF bills: jsPDF, generated on the device.
-- AI: one AWS Lambda behind API Gateway calling Amazon Bedrock (`infra/`). The model ID is config, never hard-coded.
+- AI: one AWS Lambda behind API Gateway calling the Google Gemini REST API (free tier) with `fetch`, no SDK (`infra/`). Requests ask for JSON output. `GEMINI_API_KEY` and `GEMINI_MODEL_ID` are environment variables, never hard-coded. For `npm run dev`, a Vite middleware serves `/api/ai` with the same handler and reads `infra/.env` (git-ignored; copy `infra/.env.example`).
 - Tests: Vitest for unit tests, fast-check for property-based tests.
 - Hosting: AWS Amplify (static hosting).
+- Storefront backend: AWS SAM (`infra/template.yaml`), one HTTP API, Lambda on Node 22, one on-demand DynamoDB table with TTL. Only published storefronts and customer orders are stored there.
+- Local dev: an in-memory API with the same contract, so the whole storefront flow runs in two browser tabs without AWS.
 
 ## Folder layout
 ```
@@ -23,6 +25,7 @@ src/
   data/        Dexie database, repositories, backup/restore
   ai/          client for the build/edit Lambda, patch apply, repair loop
   share/       share links, order forms, order import, wa.me helpers
+  storefront/  publish, public customer page, orders inbox, API client, in-memory API
   bills/       bill templates and PDF generation
   stacks/      starter stacks (JSON)
   ui/          app shell, chat editor, retro widgets
@@ -37,6 +40,8 @@ infra/         Lambda handler and deployment config
 - Keep components small. One component per file in `src/engine/components/`.
 - Prefer browser APIs (Web Share, CompressionStream, Web Speech) with a fallback for each.
 - Tap targets are at least 44px.
+- Every API request and response is validated with Zod. Request bodies have a size limit.
+- The server recalculates prices and totals from published products and never trusts client prices.
 
 ## Commands
 - `npm run dev` start the dev server

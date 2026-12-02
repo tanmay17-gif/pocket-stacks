@@ -1,0 +1,222 @@
+import { useEffect, useState } from 'react'
+import type { PocketStacksDB } from '../data/db'
+import { encodeQr } from '../engine/components/QrC'
+import type { Stack } from '../schema/stack'
+import {
+  buildPublishSummary,
+  confirmPublish,
+  confirmUnpublish,
+  confirmUpdate,
+  hasNoAvailableProducts,
+} from '../storefront/publisher'
+import { getPublication, type Publication } from '../storefront/publicationStore'
+import {
+  UNPUBLISH_RESULT_MESSAGE,
+  buildPublicLink,
+  buildShareText,
+  buildWhatsAppShareUrl,
+} from '../storefront/shareLink'
+
+function QrSvg({ value }: { value: string }) {
+  const matrix = encodeQr(value)
+  if (!matrix) return <p className="font-body">The QR code is not available. Share the link instead.</p>
+  const quiet = 4
+  const n = matrix.length + quiet * 2
+  return (
+    <svg
+      viewBox={`0 0 ${n} ${n}`}
+      role="img"
+      aria-label="QR code of your shop link"
+      shapeRendering="crispEdges"
+      style={{ width: 200, maxWidth: '100%', background: '#fff' }}
+    >
+      <rect width={n} height={n} fill="#fff" />
+      {matrix.flatMap((row, y) =>
+        row.map((dark, x) =>
+          dark ? <rect key={`${x}-${y}`} x={x + quiet} y={y + quiet} width={1} height={1} fill="#000" /> : null,
+        ),
+      )}
+    </svg>
+  )
+}
+
+type Phase = 'loading' | 'summary' | 'published' | 'closed'
+
+const panel: React.CSSProperties = {
+  background: '#fff',
+  border: '2px solid #000',
+  boxShadow: '3px 3px 0 #000',
+  padding: 12,
+  marginBottom: 8,
+}
+
+export function PublishSheet({
+  stack,
+  stackId,
+  db,
+  onClose,
+}: {
+  stack: Stack
+  stackId: string
+  db: PocketStacksDB
+  onClose: () => void
+}) {
+  const [phase, setPhase] = useState<Phase>('loading')
+  const [publication, setPublication] = useState<Publication | undefined>()
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    let live = true
+    void getPublication(db, stackId).then((p) => {
+      if (!live) return
+      setPublication(p)
+      setPhase(p ? 'published' : 'summary')
+    })
+    return () => {
+      live = false
+    }
+  }, [db, stackId])
+
+  const storefront = stack.storefront
+  const appUrl = window.location.origin + window.location.pathname
+  const link = publication ? buildPublicLink(appUrl, publication.slug) : ''
+
+  const run = async (action: () => Promise<void>, next: Phase): Promise<void> => {
+    setBusy(true)
+    setError(null)
+    try {
+      await action()
+      setPublication(await getPublication(db, stackId))
+      setPhase(next)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Something went wrong. Try again.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const canNativeShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function'
+
+  const body = (() => {
+    if (!storefront) return <p className="font-body">This app has no shop to publish yet.</p>
+    if (phase === 'loading') return <p className="font-body">Loading…</p>
+    if (phase === 'closed') {
+      return (
+        <p className="font-body" role="status">
+          {UNPUBLISH_RESULT_MESSAGE}
+        </p>
+      )
+    }
+    if (phase === 'published' && publication) {
+      return (
+        <>
+          <p className="font-body" style={{ margin: '0 0 8px' }}>
+            Your shop is live. Share this link with your customers:
+          </p>
+          <p className="font-body" style={{ wordBreak: 'break-all', margin: '0 0 8px' }}>
+            <a href={link}>{link}</a>
+          </p>
+          <div style={{ marginBottom: 8 }}>
+            <QrSvg value={link} />
+          </div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+            {canNativeShare && (
+              <button
+                type="button"
+                className="retro-btn"
+                style={{ minHeight: 44 }}
+                onClick={() =>
+                  void navigator
+                    .share({ title: storefront.shopName, text: buildShareText(storefront.shopName, link), url: link })
+                    .catch(() => undefined)
+                }
+              >
+                SHARE
+              </button>
+            )}
+            <button
+              type="button"
+              className="retro-btn"
+              style={{ minHeight: 44 }}
+              onClick={() => window.open(buildWhatsAppShareUrl(storefront.shopName, link), '_blank')}
+            >
+              WHATSAPP
+            </button>
+            <button
+              type="button"
+              className="retro-btn"
+              style={{ minHeight: 44 }}
+              disabled={busy}
+              onClick={() => void run(() => confirmUpdate(stack, db, stackId), 'published')}
+            >
+              UPDATE SHOP
+            </button>
+            <button
+              type="button"
+              className="retro-btn"
+              style={{ minHeight: 44 }}
+              disabled={busy}
+              onClick={() => {
+                if (!window.confirm('Close your shop? Customers will see that the shop is closed.')) return
+                void run(() => confirmUnpublish(stack, db, stackId), 'closed')
+              }}
+            >
+              CLOSE SHOP
+            </button>
+          </div>
+        </>
+      )
+    }
+    const summary = buildPublishSummary(storefront)
+    if (hasNoAvailableProducts(storefront)) {
+      return <p className="font-body">Add a product that is available before you publish.</p>
+    }
+    return (
+      <>
+        <p className="font-body" style={{ margin: '0 0 4px' }}>
+          <strong>{summary.shopName}</strong>
+        </p>
+        {summary.tagline && <p className="font-body" style={{ margin: '0 0 4px' }}>{summary.tagline}</p>}
+        <p className="font-body" style={{ margin: '0 0 4px' }}>WhatsApp: {summary.whatsapp}</p>
+        <p className="font-body" style={{ margin: '0 0 4px' }}>Currency: {summary.currency}</p>
+        <ul className="font-body" style={{ margin: '0 0 8px', paddingLeft: 18 }}>
+          {summary.products.map((p) => (
+            <li key={p.id}>
+              {p.emoji ? `${p.emoji} ` : ''}
+              {p.name} ({p.category}){p.available ? '' : ' (unavailable)'}
+            </li>
+          ))}
+        </ul>
+        <p className="font-body" style={{ margin: '0 0 4px' }}>{summary.localRecordsNotice}</p>
+        <p className="font-body" style={{ margin: '0 0 8px' }}>{summary.whatsappNotice}</p>
+        <button
+          type="button"
+          className="retro-btn"
+          style={{ minHeight: 44 }}
+          disabled={busy}
+          onClick={() => void run(async () => void (await confirmPublish(stack, db, stackId)), 'published')}
+        >
+          PUBLISH
+        </button>
+      </>
+    )
+  })()
+
+  return (
+    <div style={panel} role="dialog" aria-label="Publish shop">
+      <h2 className="font-pixel" style={{ margin: '0 0 8px', fontSize: '1.1rem' }}>PUBLISH SHOP</h2>
+      {body}
+      {error && (
+        <p role="alert" className="font-body" style={{ margin: '8px 0 0' }}>
+          {error}
+        </p>
+      )}
+      <div style={{ marginTop: 8 }}>
+        <button type="button" className="retro-btn" style={{ minHeight: 44 }} onClick={onClose}>
+          CLOSE
+        </button>
+      </div>
+    </div>
+  )
+}

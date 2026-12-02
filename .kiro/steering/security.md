@@ -9,9 +9,16 @@ inclusion: always
 - Treat every outside input as untrusted: AI output, share links, order codes, imported files, backups. Validate, size-limit and strip unknown keys before use.
 - The AI sees only the user's words and the stack structure, never the records. Photo to Stack is the only exception and asks for consent every time.
 - No accounts. Each device has an anonymous random token used only for rate limiting.
-- The Lambda stores nothing and does not log prompt text.
+- Prompt text is never stored or logged, anywhere.
+- The AI route stores nothing. Only published storefronts and customer orders are stored in the cloud (DynamoDB). Everything else stays on the device.
+- Never log customer data (names, phones, addresses, notes) or prompts. Log only counts and error codes.
+- Publishing returns a random owner token kept only in IndexedDB. The server stores only its SHA-256 hash, and every owner endpoint compares tokens in constant time. The token goes into a backup only after an explicit warning.
+- Order ids are unguessable random values. Orders expire from the cloud after 90 days (TTL).
+- The server recalculates all prices and totals from published products. Per-IP and per-shop order limits and a daily cap on AI calls apply. CORS is restricted to the app origin.
+- Publish shows the owner what becomes public and needs confirmation. A published storefront carries only shop details and products, never records.
 - Share links carry only stack structure. Order-form links carry only the catalog and the owner's chosen contact number. Tell the owner their number will be visible before sharing.
 - Never auto-send a message. The user always taps Send in WhatsApp.
 - A Content Security Policy blocks outside scripts and inline script execution.
-- Never commit secrets. AWS keys live only in the Lambda environment, never in the frontend.
+- Never commit secrets. The Gemini API key (`GEMINI_API_KEY`) lives only in the Lambda environment (a `NoEcho` SAM parameter) and in the git-ignored `infra/.env` for local dev. It is never in frontend code, logs, URLs or git. Send it in the `x-goog-api-key` header only.
+- `infra/.env` is listed in `.gitignore`.
 - Never add `.kiro/` or any of its sub-folders to `.gitignore`.

@@ -89,6 +89,20 @@ export function applyPatchToStack(stack: Stack, patch: Patch): Stack {
       copy.questions.splice(i, 1)
       break
     }
+    case 'setStorefront': {
+      if (patch.storefront === undefined) delete copy.storefront
+      else copy.storefront = patch.storefront
+      break
+    }
+    case 'updateProduct': {
+      const products = copy.storefront?.products
+      const i = products?.findIndex((p) => p.id === patch.productId) ?? -1
+      if (!products || i < 0) {
+        throw new Error(`Product not found: ${patch.productId}`)
+      }
+      products[i] = patch.product
+      break
+    }
     default: {
       const exhaustive: never = patch
       throw new Error(`Unknown patch: ${JSON.stringify(exhaustive)}`)

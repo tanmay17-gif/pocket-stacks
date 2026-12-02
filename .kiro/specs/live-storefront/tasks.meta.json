@@ -1,0 +1,474 @@
+{
+  "pbtResults": {
+    "9.1 Write property test for order totals": {
+      "status": "passed",
+      "lastRunTimestamp": 1796233508302
+    },
+    "9.5 Write property test for owner tokens": {
+      "status": "passed",
+      "lastRunTimestamp": 1796233520801
+    },
+    "9.3 Write property test for status transitions": {
+      "status": "passed",
+      "lastRunTimestamp": 1796233522904
+    },
+    "9.4 Write property test for migration": {
+      "status": "passed",
+      "lastRunTimestamp": 1796233523387
+    },
+    "9.2 Write property test for idempotent order creation": {
+      "status": "passed",
+      "lastRunTimestamp": 1796233528692
+    },
+    "9.7 Write property test for the storefront round trip": {
+      "status": "passed",
+      "lastRunTimestamp": 1796233625455
+    },
+    "9.6 Write property test for import idempotence": {
+      "status": "passed",
+      "lastRunTimestamp": 1796233629411
+    }
+  },
+  "executionHistory": {
+    "1.1 Add Storefront and Product to the Stack schema": [
+      {
+        "executionId": "9ceffa80-b59d-490c-81c9-7b8a78781ec6",
+        "chatSessionId": "sess_5f84521e-5327-47c0-8b1f-090c39796533",
+        "timestamp": 1796229599444
+      },
+      {
+        "executionId": "9ceffa80-b59d-490c-81c9-7b8a78781ec6",
+        "chatSessionId": "sess_5f84521e-5327-47c0-8b1f-090c39796533",
+        "timestamp": 1796229665097
+      }
+    ],
+    "1.2 Add the schemaVersion 1 to 2 migration": [
+      {
+        "executionId": "9ceffa80-b59d-490c-81c9-7b8a78781ec6",
+        "chatSessionId": "sess_5f84521e-5327-47c0-8b1f-090c39796533",
+        "timestamp": 1796229667756
+      },
+      {
+        "executionId": "9ceffa80-b59d-490c-81c9-7b8a78781ec6",
+        "chatSessionId": "sess_5f84521e-5327-47c0-8b1f-090c39796533",
+        "timestamp": 1796229716998
+      }
+    ],
+    "1.3 Add Storefront patch operations with inverses": [
+      {
+        "executionId": "9ceffa80-b59d-490c-81c9-7b8a78781ec6",
+        "chatSessionId": "sess_5f84521e-5327-47c0-8b1f-090c39796533",
+        "timestamp": 1796229721602
+      },
+      {
+        "executionId": "9ceffa80-b59d-490c-81c9-7b8a78781ec6",
+        "chatSessionId": "sess_5f84521e-5327-47c0-8b1f-090c39796533",
+        "timestamp": 1796229806098
+      }
+    ],
+    "1.4 Add the publications table and keep publish state out of the Stack": [
+      {
+        "executionId": "9ceffa80-b59d-490c-81c9-7b8a78781ec6",
+        "chatSessionId": "sess_5f84521e-5327-47c0-8b1f-090c39796533",
+        "timestamp": 1796229809270
+      },
+      {
+        "executionId": "9ceffa80-b59d-490c-81c9-7b8a78781ec6",
+        "chatSessionId": "sess_5f84521e-5327-47c0-8b1f-090c39796533",
+        "timestamp": 1796229877784
+      }
+    ],
+    "1. Storefront schema, migration and patches": [
+      {
+        "executionId": "9ceffa80-b59d-490c-81c9-7b8a78781ec6",
+        "chatSessionId": "sess_5f84521e-5327-47c0-8b1f-090c39796533",
+        "timestamp": 1796229877823
+      }
+    ],
+    "2.1 Create the shared Zod contract": [
+      {
+        "executionId": "af9a88d3-55f5-4503-9840-9228b9b3cc59",
+        "chatSessionId": "sess_ea916de2-54b2-4a08-8d93-dc40d650a373",
+        "timestamp": 1796229903883
+      },
+      {
+        "executionId": "af9a88d3-55f5-4503-9840-9228b9b3cc59",
+        "chatSessionId": "sess_ea916de2-54b2-4a08-8d93-dc40d650a373",
+        "timestamp": 1796229981472
+      }
+    ],
+    "2.2 Implement pure server logic, the async token module and the storage adapter interface": [
+      {
+        "executionId": "af9a88d3-55f5-4503-9840-9228b9b3cc59",
+        "chatSessionId": "sess_ea916de2-54b2-4a08-8d93-dc40d650a373",
+        "timestamp": 1796229981858
+      },
+      {
+        "executionId": "af9a88d3-55f5-4503-9840-9228b9b3cc59",
+        "chatSessionId": "sess_ea916de2-54b2-4a08-8d93-dc40d650a373",
+        "timestamp": 1796230065321
+      }
+    ],
+    "2.3 Implement the storefront service over the adapter": [
+      {
+        "executionId": "af9a88d3-55f5-4503-9840-9228b9b3cc59",
+        "chatSessionId": "sess_ea916de2-54b2-4a08-8d93-dc40d650a373",
+        "timestamp": 1796230065588
+      },
+      {
+        "executionId": "af9a88d3-55f5-4503-9840-9228b9b3cc59",
+        "chatSessionId": "sess_ea916de2-54b2-4a08-8d93-dc40d650a373",
+        "timestamp": 1796230188989
+      }
+    ],
+    "2.4 Implement the client and the local dev API": [
+      {
+        "executionId": "af9a88d3-55f5-4503-9840-9228b9b3cc59",
+        "chatSessionId": "sess_ea916de2-54b2-4a08-8d93-dc40d650a373",
+        "timestamp": 1796230192112
+      },
+      {
+        "executionId": "af9a88d3-55f5-4503-9840-9228b9b3cc59",
+        "chatSessionId": "sess_ea916de2-54b2-4a08-8d93-dc40d650a373",
+        "timestamp": 1796230373903
+      }
+    ],
+    "2. Shared contract, server logic and local in-memory API": [
+      {
+        "executionId": "af9a88d3-55f5-4503-9840-9228b9b3cc59",
+        "chatSessionId": "sess_ea916de2-54b2-4a08-8d93-dc40d650a373",
+        "timestamp": 1796230373927
+      }
+    ],
+    "3.1 Implement the publisher module": [
+      {
+        "executionId": "aef03f91-1ef3-4099-995a-2bd445ea8c18",
+        "chatSessionId": "sess_47f8214b-ba92-42fe-89ad-3825abe60cb4",
+        "timestamp": 1796230617522
+      },
+      {
+        "executionId": "aef03f91-1ef3-4099-995a-2bd445ea8c18",
+        "chatSessionId": "sess_47f8214b-ba92-42fe-89ad-3825abe60cb4",
+        "timestamp": 1796230718978
+      }
+    ],
+    "3.2 Add the publish screen, link, QR code and backup warning": [
+      {
+        "executionId": "aef03f91-1ef3-4099-995a-2bd445ea8c18",
+        "chatSessionId": "sess_47f8214b-ba92-42fe-89ad-3825abe60cb4",
+        "timestamp": 1796230719236
+      },
+      {
+        "executionId": "aef03f91-1ef3-4099-995a-2bd445ea8c18",
+        "chatSessionId": "sess_47f8214b-ba92-42fe-89ad-3825abe60cb4",
+        "timestamp": 1796230841190
+      }
+    ],
+    "3. Publish, update and unpublish": [
+      {
+        "executionId": "aef03f91-1ef3-4099-995a-2bd445ea8c18",
+        "chatSessionId": "sess_47f8214b-ba92-42fe-89ad-3825abe60cb4",
+        "timestamp": 1796230841222
+      }
+    ],
+    "4.1 Implement cart, checkout validation, slug check and theme resolution": [
+      {
+        "executionId": "e4fa3efa-6d6e-44ce-97e4-b49f0a2e15f9",
+        "chatSessionId": "sess_415cbb95-8b53-459a-8bec-2875eb51789e",
+        "timestamp": 1796230958656
+      },
+      {
+        "executionId": "e4fa3efa-6d6e-44ce-97e4-b49f0a2e15f9",
+        "chatSessionId": "sess_415cbb95-8b53-459a-8bec-2875eb51789e",
+        "timestamp": 1796231060036
+      }
+    ],
+    "4.2 Build the mobile customer page, checkout and tracking page": [
+      {
+        "executionId": "e4fa3efa-6d6e-44ce-97e4-b49f0a2e15f9",
+        "chatSessionId": "sess_415cbb95-8b53-459a-8bec-2875eb51789e",
+        "timestamp": 1796231060245
+      },
+      {
+        "executionId": "e4fa3efa-6d6e-44ce-97e4-b49f0a2e15f9",
+        "chatSessionId": "sess_415cbb95-8b53-459a-8bec-2875eb51789e",
+        "timestamp": 1796231421394
+      }
+    ],
+    "4. Customer page and order tracking": [
+      {
+        "executionId": "e4fa3efa-6d6e-44ce-97e4-b49f0a2e15f9",
+        "chatSessionId": "sess_415cbb95-8b53-459a-8bec-2875eb51789e",
+        "timestamp": 1796231421428
+      }
+    ],
+    "5.1 Implement the orders poller": [
+      {
+        "executionId": "ea9b5ed0-374c-476d-a462-04dc314448d2",
+        "chatSessionId": "sess_b233cd47-308f-4954-a962-264523aede5d",
+        "timestamp": 1796231498871
+      },
+      {
+        "executionId": "ea9b5ed0-374c-476d-a462-04dc314448d2",
+        "chatSessionId": "sess_b233cd47-308f-4954-a962-264523aede5d",
+        "timestamp": 1796231602926
+      }
+    ],
+    "5.2 Implement the order importer": [
+      {
+        "executionId": "ea9b5ed0-374c-476d-a462-04dc314448d2",
+        "chatSessionId": "sess_b233cd47-308f-4954-a962-264523aede5d",
+        "timestamp": 1796231499071
+      },
+      {
+        "executionId": "ea9b5ed0-374c-476d-a462-04dc314448d2",
+        "chatSessionId": "sess_b233cd47-308f-4954-a962-264523aede5d",
+        "timestamp": 1796231603343
+      }
+    ],
+    "5.3 Build the orders inbox": [
+      {
+        "executionId": "ea9b5ed0-374c-476d-a462-04dc314448d2",
+        "chatSessionId": "sess_b233cd47-308f-4954-a962-264523aede5d",
+        "timestamp": 1796231616549
+      },
+      {
+        "executionId": "ea9b5ed0-374c-476d-a462-04dc314448d2",
+        "chatSessionId": "sess_b233cd47-308f-4954-a962-264523aede5d",
+        "timestamp": 1796231752146
+      }
+    ],
+    "5. Orders inbox, poller and importer": [
+      {
+        "executionId": "ea9b5ed0-374c-476d-a462-04dc314448d2",
+        "chatSessionId": "sess_b233cd47-308f-4954-a962-264523aede5d",
+        "timestamp": 1796231752169
+      }
+    ],
+    "6.1 Implement dashboard figures and reminder links": [
+      {
+        "executionId": "a7c1c874-1e5f-45dd-9589-fc42c656cfea",
+        "chatSessionId": "sess_dd80280e-246e-422e-b311-8159d00cced7",
+        "timestamp": 1796231959295
+      },
+      {
+        "executionId": "a7c1c874-1e5f-45dd-9589-fc42c656cfea",
+        "chatSessionId": "sess_dd80280e-246e-422e-b311-8159d00cced7",
+        "timestamp": 1796232103744
+      }
+    ],
+    "6.2 Build the dashboard section": [
+      {
+        "executionId": "a7c1c874-1e5f-45dd-9589-fc42c656cfea",
+        "chatSessionId": "sess_dd80280e-246e-422e-b311-8159d00cced7",
+        "timestamp": 1796232103885
+      },
+      {
+        "executionId": "a7c1c874-1e5f-45dd-9589-fc42c656cfea",
+        "chatSessionId": "sess_dd80280e-246e-422e-b311-8159d00cced7",
+        "timestamp": 1796232180970
+      }
+    ],
+    "6. Owner home dashboard": [
+      {
+        "executionId": "a7c1c874-1e5f-45dd-9589-fc42c656cfea",
+        "chatSessionId": "sess_dd80280e-246e-422e-b311-8159d00cced7",
+        "timestamp": 1796232181003
+      }
+    ],
+    "7.1 Make the AI builder storefront-aware": [
+      {
+        "executionId": "853b3462-d50c-4811-8fa5-12e2f7b1073c",
+        "chatSessionId": "sess_c5c134e4-3c30-475c-ae8a-e1625ec19620",
+        "timestamp": 1796232461137
+      },
+      {
+        "executionId": "853b3462-d50c-4811-8fa5-12e2f7b1073c",
+        "chatSessionId": "sess_c5c134e4-3c30-475c-ae8a-e1625ec19620",
+        "timestamp": 1796232558677
+      }
+    ],
+    "7.2 Add AI not-configured and daily-cap messages": [
+      {
+        "executionId": "853b3462-d50c-4811-8fa5-12e2f7b1073c",
+        "chatSessionId": "sess_c5c134e4-3c30-475c-ae8a-e1625ec19620",
+        "timestamp": 1796232558876
+      },
+      {
+        "executionId": "853b3462-d50c-4811-8fa5-12e2f7b1073c",
+        "chatSessionId": "sess_c5c134e4-3c30-475c-ae8a-e1625ec19620",
+        "timestamp": 1796232662791
+      }
+    ],
+    "7. AI integration": [
+      {
+        "executionId": "853b3462-d50c-4811-8fa5-12e2f7b1073c",
+        "chatSessionId": "sess_c5c134e4-3c30-475c-ae8a-e1625ec19620",
+        "timestamp": 1796232662826
+      }
+    ],
+    "8.1 Write the SAM template": [
+      {
+        "executionId": "caa147a7-6257-411f-a412-e4ab849624b6",
+        "chatSessionId": "sess_227ff5b6-b3f3-463a-b5db-35b30aba79a4",
+        "timestamp": 1796233104392
+      },
+      {
+        "executionId": "caa147a7-6257-411f-a412-e4ab849624b6",
+        "chatSessionId": "sess_227ff5b6-b3f3-463a-b5db-35b30aba79a4",
+        "timestamp": 1796233199424
+      }
+    ],
+    "8.2 Implement the Lambda storefront handler and DynamoDB adapter": [
+      {
+        "executionId": "caa147a7-6257-411f-a412-e4ab849624b6",
+        "chatSessionId": "sess_227ff5b6-b3f3-463a-b5db-35b30aba79a4",
+        "timestamp": 1796233199792
+      },
+      {
+        "executionId": "caa147a7-6257-411f-a412-e4ab849624b6",
+        "chatSessionId": "sess_227ff5b6-b3f3-463a-b5db-35b30aba79a4",
+        "timestamp": 1796233409159
+      }
+    ],
+    "8. SAM backend": [
+      {
+        "executionId": "caa147a7-6257-411f-a412-e4ab849624b6",
+        "chatSessionId": "sess_227ff5b6-b3f3-463a-b5db-35b30aba79a4",
+        "timestamp": 1796233409194
+      }
+    ],
+    "9. Tests": [
+      {
+        "executionId": "d71f4bc0-f8de-4f42-b985-9275efd6b05b",
+        "chatSessionId": "sess_fe9ed752-e42e-43f1-bedf-a65389aaca3e",
+        "timestamp": 1796233434845
+      },
+      {
+        "executionId": "d71f4bc0-f8de-4f42-b985-9275efd6b05b",
+        "chatSessionId": "sess_fe9ed752-e42e-43f1-bedf-a65389aaca3e",
+        "timestamp": 1796233754603
+      }
+    ],
+    "9.1 Write property test for order totals": [
+      {
+        "executionId": "d71f4bc0-f8de-4f42-b985-9275efd6b05b",
+        "chatSessionId": "sess_fe9ed752-e42e-43f1-bedf-a65389aaca3e",
+        "timestamp": 1796233439404
+      },
+      {
+        "executionId": "d71f4bc0-f8de-4f42-b985-9275efd6b05b",
+        "chatSessionId": "sess_fe9ed752-e42e-43f1-bedf-a65389aaca3e",
+        "timestamp": 1796233539902
+      }
+    ],
+    "9.2 Write property test for idempotent order creation": [
+      {
+        "executionId": "d71f4bc0-f8de-4f42-b985-9275efd6b05b",
+        "chatSessionId": "sess_fe9ed752-e42e-43f1-bedf-a65389aaca3e",
+        "timestamp": 1796233439604
+      },
+      {
+        "executionId": "d71f4bc0-f8de-4f42-b985-9275efd6b05b",
+        "chatSessionId": "sess_fe9ed752-e42e-43f1-bedf-a65389aaca3e",
+        "timestamp": 1796233540220
+      }
+    ],
+    "9.3 Write property test for status transitions": [
+      {
+        "executionId": "d71f4bc0-f8de-4f42-b985-9275efd6b05b",
+        "chatSessionId": "sess_fe9ed752-e42e-43f1-bedf-a65389aaca3e",
+        "timestamp": 1796233439961
+      },
+      {
+        "executionId": "d71f4bc0-f8de-4f42-b985-9275efd6b05b",
+        "chatSessionId": "sess_fe9ed752-e42e-43f1-bedf-a65389aaca3e",
+        "timestamp": 1796233540907
+      }
+    ],
+    "9.4 Write property test for migration": [
+      {
+        "executionId": "d71f4bc0-f8de-4f42-b985-9275efd6b05b",
+        "chatSessionId": "sess_fe9ed752-e42e-43f1-bedf-a65389aaca3e",
+        "timestamp": 1796233440475
+      },
+      {
+        "executionId": "d71f4bc0-f8de-4f42-b985-9275efd6b05b",
+        "chatSessionId": "sess_fe9ed752-e42e-43f1-bedf-a65389aaca3e",
+        "timestamp": 1796233541467
+      }
+    ],
+    "9.5 Write property test for owner tokens": [
+      {
+        "executionId": "d71f4bc0-f8de-4f42-b985-9275efd6b05b",
+        "chatSessionId": "sess_fe9ed752-e42e-43f1-bedf-a65389aaca3e",
+        "timestamp": 1796233440990
+      },
+      {
+        "executionId": "d71f4bc0-f8de-4f42-b985-9275efd6b05b",
+        "chatSessionId": "sess_fe9ed752-e42e-43f1-bedf-a65389aaca3e",
+        "timestamp": 1796233542288
+      }
+    ],
+    "9.6 Write property test for import idempotence": [
+      {
+        "executionId": "d71f4bc0-f8de-4f42-b985-9275efd6b05b",
+        "chatSessionId": "sess_fe9ed752-e42e-43f1-bedf-a65389aaca3e",
+        "timestamp": 1796233543037
+      },
+      {
+        "executionId": "d71f4bc0-f8de-4f42-b985-9275efd6b05b",
+        "chatSessionId": "sess_fe9ed752-e42e-43f1-bedf-a65389aaca3e",
+        "timestamp": 1796233752942
+      }
+    ],
+    "9.7 Write property test for the storefront round trip": [
+      {
+        "executionId": "d71f4bc0-f8de-4f42-b985-9275efd6b05b",
+        "chatSessionId": "sess_fe9ed752-e42e-43f1-bedf-a65389aaca3e",
+        "timestamp": 1796233544002
+      },
+      {
+        "executionId": "d71f4bc0-f8de-4f42-b985-9275efd6b05b",
+        "chatSessionId": "sess_fe9ed752-e42e-43f1-bedf-a65389aaca3e",
+        "timestamp": 1796233753485
+      }
+    ],
+    "9.8 Write unit tests for pure modules and source scans": [
+      {
+        "executionId": "d71f4bc0-f8de-4f42-b985-9275efd6b05b",
+        "chatSessionId": "sess_fe9ed752-e42e-43f1-bedf-a65389aaca3e",
+        "timestamp": 1796233544499
+      },
+      {
+        "executionId": "d71f4bc0-f8de-4f42-b985-9275efd6b05b",
+        "chatSessionId": "sess_fe9ed752-e42e-43f1-bedf-a65389aaca3e",
+        "timestamp": 1796233754125
+      }
+    ],
+    "9.9 Write integration tests for the service, local dev API and SAM template": [
+      {
+        "executionId": "d71f4bc0-f8de-4f42-b985-9275efd6b05b",
+        "chatSessionId": "sess_fe9ed752-e42e-43f1-bedf-a65389aaca3e",
+        "timestamp": 1796233544850
+      },
+      {
+        "executionId": "d71f4bc0-f8de-4f42-b985-9275efd6b05b",
+        "chatSessionId": "sess_fe9ed752-e42e-43f1-bedf-a65389aaca3e",
+        "timestamp": 1796233754573
+      }
+    ],
+    "10. Final checkpoint — Ensure all tests pass": [
+      {
+        "executionId": "1c412add-c109-4a52-9c39-f975721fa553",
+        "chatSessionId": "sess_07123c72-b16f-4f9a-b143-63312ba3a4e4",
+        "timestamp": 1796233775354
+      },
+      {
+        "executionId": "1c412add-c109-4a52-9c39-f975721fa553",
+        "chatSessionId": "sess_07123c72-b16f-4f9a-b143-63312ba3a4e4",
+        "timestamp": 1796233991072
+      }
+    ]
+  }
+}

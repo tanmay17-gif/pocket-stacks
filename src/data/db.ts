@@ -3,12 +3,16 @@ import { z } from 'zod'
 import {
   ComponentSchema,
   FieldSchema,
+  ProductSchema,
   QuestionSchema,
   StackSchema,
+  StorefrontSchema,
   type Component,
   type Field,
+  type Product,
   type Question,
   type Stack,
+  type Storefront,
 } from '../schema/stack'
 
 // ── Patch (DS-DB) ────────────────────────────────────────────────────────────
@@ -36,6 +40,17 @@ export type Patch =
     }
   | { type: 'addQuestion'; question: Question }
   | { type: 'removeQuestion'; questionId: string; question: Question }
+  | {
+      type: 'setStorefront'
+      storefront?: Storefront | undefined
+      previous?: Storefront | undefined
+    }
+  | {
+      type: 'updateProduct'
+      productId: string
+      product: Product
+      previous: Product
+    }
 
 // ── Row interfaces (DS-DB) ───────────────────────────────────────────────────
 
@@ -82,6 +97,13 @@ export interface SettingRow {
   value: string
 }
 
+export interface PublicationRow {
+  stackId: string
+  slug: string
+  ownerToken: string
+  publishedAt: string
+}
+
 // ── Database ─────────────────────────────────────────────────────────────────
 
 export class PocketStacksDB extends Dexie {
@@ -91,6 +113,7 @@ export class PocketStacksDB extends Dexie {
   bills!: Dexie.Table<BillRow, string>
   imports!: Dexie.Table<ImportRow, string>
   settings!: Dexie.Table<SettingRow, string>
+  publications!: Dexie.Table<PublicationRow, string>
 
   constructor(name = 'PocketStacksDB') {
     super(name)
@@ -104,6 +127,10 @@ export class PocketStacksDB extends Dexie {
       bills: '++id, stackId',
       imports: '++id, stackId',
       settings: '&key',
+    })
+    // Adds the publications table (slug + Owner_Token, kept out of the Stack).
+    this.version(2).stores({
+      publications: '&stackId',
     })
   }
 }
@@ -153,6 +180,17 @@ export const PatchSchema: z.ZodType<Patch> = z.discriminatedUnion('type', [
     type: z.literal('removeQuestion'),
     questionId: z.string(),
     question: QuestionSchema,
+  }),
+  z.object({
+    type: z.literal('setStorefront'),
+    storefront: StorefrontSchema.optional(),
+    previous: StorefrontSchema.optional(),
+  }),
+  z.object({
+    type: z.literal('updateProduct'),
+    productId: z.string(),
+    product: ProductSchema,
+    previous: ProductSchema,
   }),
 ])
 

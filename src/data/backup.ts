@@ -13,7 +13,9 @@ import {
   type SettingRow,
   type StackRow,
   type StackVersionRow,
+  type PublicationRow,
 } from './db'
+import { PublicationSchema } from '../storefront/publicationStore'
 
 // ── Backup file (DS-BCK, REQ-6.1, 6.2, 6.4) ──────────────────────────────────
 
@@ -26,6 +28,8 @@ export interface BackupFile {
   bills: BillRow[]
   imports: ImportRow[]
   settings: SettingRow[]
+  /** Slug + Owner_Token rows. Present only when the owner confirmed the warning (REQ-3.8, 3.9). */
+  publications?: PublicationRow[]
 }
 
 export const BackupFileSchema: z.ZodType<BackupFile> = z.object({
@@ -37,6 +41,7 @@ export const BackupFileSchema: z.ZodType<BackupFile> = z.object({
   bills: z.array(BillRowSchema),
   imports: z.array(ImportRowSchema),
   settings: z.array(SettingRowSchema),
+  publications: z.array(PublicationSchema).optional(), // REQ-3.10
 })
 
 // ── Export (DS-BCK, REQ-6.1, 6.2, 6.3, 6.9, 9.1) ─────────────────────────────
@@ -45,8 +50,24 @@ function pad2(n: number): string {
   return String(n).padStart(2, '0')
 }
 
+export interface ExportBackupOptions {
+  /**
+   * Include publications (slug + Owner_Token). Set true only after the owner confirmed
+   * that anyone holding the file can manage the storefront (REQ-3.8, 3.9).
+   */
+  includeOwnerTokens?: boolean
+}
+
+/** True when this device holds at least one Owner_Token, so the backup warning applies. */
+export async function hasOwnerTokens(database: PocketStacksDB): Promise<boolean> {
+  return (await database.publications.count()) > 0
+}
+
 /** Reads all six tables and downloads them as pocket-stacks-YYYY-MM-DD.json. */
-export async function exportBackup(database: PocketStacksDB): Promise<void> {
+export async function exportBackup(
+  database: PocketStacksDB,
+  options: ExportBackupOptions = {},
+): Promise<void> {
   const [stacks, stackVersions, records, bills, imports, settings] = await Promise.all([
     database.stacks.toArray(),
     database.stackVersions.toArray(),
@@ -66,6 +87,9 @@ export async function exportBackup(database: PocketStacksDB): Promise<void> {
     bills,
     imports,
     settings,
+  }
+  if (options.includeOwnerTokens === true) {
+    backup.publications = await database.publications.toArray()
   }
 
   const blob = new Blob([JSON.stringify(backup)], { type: 'application/json' })
@@ -97,7 +121,7 @@ export async function importBackup(file: File, database: PocketStacksDB): Promis
 
   await database.transaction(
     'rw',
-    ['stacks', 'stackVersions', 'records', 'bills', 'imports', 'settings'],
+    ['stacks', 'stackVersions', 'records', 'bills', 'imports', 'settings', 'publications'],
     async () => {
       await Promise.all([
         database.stacks.clear(),
@@ -113,6 +137,18 @@ export async function importBackup(file: File, database: PocketStacksDB): Promis
       await database.bills.bulkAdd(backup.bills)
       await database.imports.bulkAdd(backup.imports)
       await database.settings.bulkAdd(backup.settings)
+      // Validated publications replace the stored ones (REQ-3.10). A backup without them
+      // keeps this device's tokens, but only for stacks that still exist.
+      if (backup.publications) {
+        await database.publications.clear()
+        await database.publications.bulkAdd(backup.publications)
+      } else {
+        const keep = new Set(backup.stacks.map((s) => s.id))
+        const stale = (await database.publications.toArray())
+          .filter((p) => !keep.has(p.stackId))
+          .map((p) => p.stackId)
+        await database.publications.bulkDelete(stale)
+      }
     },
   )
 

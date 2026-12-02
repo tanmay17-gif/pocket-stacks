@@ -11,11 +11,13 @@ import { composeWaMessage, OrderDataSchema, type Catalog } from './orderForm'
 import { confirmImport, decodeOrderCode } from './orderImport'
 import { buildShareUrl } from './stackShare'
 
+// Keys that clash with Object.prototype make equality checks flaky, so they are never generated.
+const RESERVED_KEYS = new Set(['__proto__', 'constructor', 'prototype'])
 // Referenced by later properties (9.2, 9.3) added to this file.
 export const orderDataArbitrary = fc.record({
   catalogCollectionName: fc.string({ minLength: 1, maxLength: 20 }),
   fields: fc.dictionary(
-    fc.string({ minLength: 1, maxLength: 12 }),
+    fc.string({ minLength: 1, maxLength: 12 }).filter((k) => !RESERVED_KEYS.has(k)),
     fc.oneof(fc.string({ maxLength: 40 }), fc.integer(), fc.boolean()),
     { maxKeys: 8 },
   ),

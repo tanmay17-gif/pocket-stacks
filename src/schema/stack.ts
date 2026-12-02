@@ -184,6 +184,32 @@ export const SettingsSchema = z.object({
   billNote: z.string().max(500).optional(),
 })
 
+// ── Storefront and Product (live-storefront) ─────────────────────────────────
+
+export const ProductSchema = z.object({
+  id: z.string().min(1).max(100),
+  name: z.string().min(1).max(500),
+  description: z.string().max(500),
+  priceMinorUnits: z.number().int().min(0),
+  category: z.string().min(1).max(500),
+  emoji: z.string().max(16).optional(),
+  available: z.boolean(),
+})
+
+export const StorefrontSchema = z
+  .object({
+    shopName: z.string().min(1).max(500),
+    tagline: z.string().max(500).optional(),
+    themeId: z.string().min(1).max(100),
+    currency: z.string().length(3),
+    whatsapp: z.string().max(20),
+    products: z.array(ProductSchema).max(50),
+  })
+  .refine(
+    (sf) => new Set(sf.products.map((p) => p.id)).size === sf.products.length,
+    { message: 'Duplicate product id', path: ['products'] },
+  )
+
 // ── Stack (DS-SCH-001) ───────────────────────────────────────────────────────
 
 export const StackSchema = z
@@ -201,6 +227,7 @@ export const StackSchema = z
     cards: z.array(CardSchema).min(1).max(30),
     questions: z.array(QuestionSchema).max(20),
     settings: SettingsSchema.optional(),
+    storefront: StorefrontSchema.optional(),
   })
   .refine((s) => JSON.stringify(s).length <= 204_800, {
     message: 'Stack exceeds 200 KB',
@@ -212,6 +239,8 @@ export type Field = z.infer<typeof FieldSchema>
 export type ButtonAction = z.infer<typeof ButtonActionSchema>
 export type Question = z.infer<typeof QuestionSchema>
 export type Settings = z.infer<typeof SettingsSchema>
+export type Product = z.infer<typeof ProductSchema>
+export type Storefront = z.infer<typeof StorefrontSchema>
 
 // ── loadStack (DS-SCH-008) ───────────────────────────────────────────────────
 

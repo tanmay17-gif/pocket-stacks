@@ -3,7 +3,9 @@ import { PatchSchema, type Patch } from '../data/db'
 import {
   ComponentSchema,
   FieldSchema,
+  ProductSchema,
   QuestionSchema,
+  StorefrontSchema,
   StackSchema,
   type Stack,
 } from '../schema/stack'
@@ -73,6 +75,19 @@ export const PatchWithInverseSchema: z.ZodType<PatchWithInverse> =
     z.object({
       type: z.literal('addQuestion'),
       question: QuestionSchema,
+      inverse: PatchSchema,
+    }),
+    z.object({
+      type: z.literal('setStorefront'),
+      storefront: StorefrontSchema.optional(),
+      previous: StorefrontSchema.optional(),
+      inverse: PatchSchema,
+    }),
+    z.object({
+      type: z.literal('updateProduct'),
+      productId: z.string(),
+      product: ProductSchema,
+      previous: ProductSchema,
       inverse: PatchSchema,
     }),
   ])

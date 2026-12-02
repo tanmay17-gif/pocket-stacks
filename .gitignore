@@ -11,6 +11,10 @@ node_modules
 dist
 dist-ssr
 *.local
+# Local secrets (Gemini API key). Never commit.
+infra/.env
+infra/.env.*
+!infra/.env.example
 
 # Editor directories and files
 .vscode/*

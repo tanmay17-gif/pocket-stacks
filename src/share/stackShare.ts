@@ -4,6 +4,7 @@
 import type { Stack } from "../schema/stack";
 import type { PocketStacksDB } from "../data/db";
 import { encode, encodeUnbounded } from "./codec";
+import { stripPublishState } from "../storefront/publicationStore";
 
 export type ShareUrlResult =
   | { kind: "url"; url: string }
@@ -14,15 +15,16 @@ export const PHONE_WARNING =
 
 /** Strips all record data; encodes only stack structure. */
 export async function buildShareUrl(stack: Stack, baseUrl: string): Promise<ShareUrlResult> {
+  const clean = stripPublishState(stack);
   const structureOnly = {
-    schemaVersion: stack.schemaVersion,
-    name: stack.name,
-    version: stack.version,
-    forkedFrom: stack.forkedFrom,
-    collections: stack.collections,
-    cards: stack.cards,
-    questions: stack.questions,
-    settings: stack.settings,
+    schemaVersion: clean.schemaVersion,
+    name: clean.name,
+    version: clean.version,
+    forkedFrom: clean.forkedFrom,
+    collections: clean.collections,
+    cards: clean.cards,
+    questions: clean.questions,
+    settings: clean.settings,
   };
   const json = JSON.stringify(structureOnly);
   const result = await encode(json);

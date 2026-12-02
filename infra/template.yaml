@@ -1,0 +1,125 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Pocket Stacks Storefront API (one HTTP API, one Lambda, one DynamoDB table)
+
+Parameters:
+  AppOrigin:
+    Type: String
+    Description: Browser origin allowed to call the API (for example https://app.example.com). No wildcard.
+    AllowedPattern: '^https?://[^*\s/]+(:[0-9]+)?$'
+    ConstraintDescription: Must be a single origin such as https://app.example.com, with no path and no wildcard.
+  GeminiApiKey:
+    Type: String
+    NoEcho: true
+    Description: Google Gemini API key for the AI route. Supplied at deploy time, never committed.
+    MinLength: 1
+  GeminiModelId:
+    Type: String
+    Description: Gemini model id used by the AI route. Supplied at deploy time, never hard-coded.
+    MinLength: 1
+  ThrottlingRateLimit:
+    Type: Number
+    Default: 10
+    MinValue: 1
+    Description: Steady-state requests per second for the HTTP API stage.
+  ThrottlingBurstLimit:
+    Type: Number
+    Default: 20
+    MinValue: 1
+    Description: Burst requests for the HTTP API stage.
+
+Globals:
+  Function:
+    Runtime: nodejs22.x
+    Timeout: 30
+    MemorySize: 256
+
+Resources:
+  OrderStoreTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: pk
+          AttributeType: S
+        - AttributeName: sk
+          AttributeType: S
+      KeySchema:
+        - AttributeName: pk
+          KeyType: HASH
+        - AttributeName: sk
+          KeyType: RANGE
+      TimeToLiveSpecification:
+        AttributeName: ttl
+        Enabled: true
+
+  StorefrontHttpApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      CorsConfiguration:
+        AllowOrigins:
+          - !Ref AppOrigin
+        AllowMethods:
+          - GET
+          - POST
+          - PUT
+          - PATCH
+          - DELETE
+          - OPTIONS
+        AllowHeaders:
+          - Content-Type
+          - Authorization
+          - X-Device-Token
+          - X-Owner-Token
+        MaxAge: 600
+      DefaultRouteSettings:
+        ThrottlingRateLimit: !Ref ThrottlingRateLimit
+        ThrottlingBurstLimit: !Ref ThrottlingBurstLimit
+
+  StorefrontFunction:
+    Type: AWS::Serverless::Function
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Format: esm
+        Target: es2022
+        Sourcemap: false
+        OutExtension:
+          - .js=.mjs
+        EntryPoints:
+          - storefrontHandler.ts
+    Properties:
+      CodeUri: .
+      Handler: storefrontHandler.handler
+      Runtime: nodejs22.x
+      Environment:
+        Variables:
+          TABLE_NAME: !Ref OrderStoreTable
+          GEMINI_API_KEY: !Ref GeminiApiKey
+          GEMINI_MODEL_ID: !Ref GeminiModelId
+          ALLOWED_ORIGIN: !Ref AppOrigin
+      Policies:
+        - Version: '2012-10-17'
+          Statement:
+            - Effect: Allow
+              Action:
+                - dynamodb:GetItem
+                - dynamodb:PutItem
+                - dynamodb:UpdateItem
+                - dynamodb:Query
+              Resource: !GetAtt OrderStoreTable.Arn
+      Events:
+        Api:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref StorefrontHttpApi
+            Path: /{proxy+}
+            Method: ANY
+
+Outputs:
+  ApiUrl:
+    Description: Base URL of the Storefront API
+    Value: !Sub 'https://${StorefrontHttpApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}'
+  OrderStoreTableName:
+    Description: DynamoDB table holding storefronts, orders and counters
+    Value: !Ref OrderStoreTable

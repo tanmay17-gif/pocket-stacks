@@ -16,10 +16,28 @@
  * A migration that throws makes `loadStack` fail, so a stack is never
  * partially migrated. `StackSchema.parse` always runs after migration.
  *
- * Version 1 is the first and current version, so `migrate` is a no-op.
+ * Version 2 adds the optional `storefront`. Migrating 1 to 2 only stamps the
+ * new schemaVersion; existing data is untouched and no storefront is added.
  */
-export const CURRENT_SCHEMA_VERSION = 1
+export const CURRENT_SCHEMA_VERSION = 2
 
-export function migrate(raw: unknown, _fromVersion: number): unknown {
-  return raw
+/** v1 to v2: the optional `storefront` field is introduced; nothing else changes. */
+export function migrateStorefrontAdd(raw: unknown): unknown {
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return raw
+  return { ...(raw as Record<string, unknown>), schemaVersion: 2 }
+}
+
+/** Keyed by from-version: MIGRATIONS[n] rewrites version n into n + 1. */
+const MIGRATIONS: Record<number, (raw: unknown) => unknown> = {
+  1: migrateStorefrontAdd,
+}
+
+export function migrate(raw: unknown, fromVersion: number): unknown {
+  let out = raw
+  for (let v = fromVersion; v < CURRENT_SCHEMA_VERSION; v++) {
+    const step = MIGRATIONS[v]
+    if (!step) return out
+    out = step(out)
+  }
+  return out
 }

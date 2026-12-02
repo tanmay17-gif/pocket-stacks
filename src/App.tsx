@@ -2,27 +2,31 @@ import { liveQuery } from 'dexie'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { db } from './data/db'
 import type { StackRow } from './data/db'
-import { exportBackup, importBackup } from './data/backup'
-import { getStack, listStacks, saveStack } from './data/repositories/stacksRepo'
+import { exportBackup, hasOwnerTokens, importBackup } from './data/backup'
+import { getStack, listStacks } from './data/repositories/stacksRepo'
 import { requestPersistentStorage } from './data/storage'
 import { useStackData } from './data/useStackData'
 import { StackRenderer } from './engine/StackRenderer'
 import { RuntimeContext, type Runtime } from './engine/runtime'
-import { loadStack, type Component, type Stack } from './schema/stack'
-import tailorTracker from './stacks/tailor-tracker.json'
+import { seedStarters } from './data/seed'
+import type { Component, Stack } from './schema/stack'
 import { detectAndDecodeFragment, type LinkDecodeResult } from './share/linkHandler'
 import { sendOrder } from './share/orderForm'
 import { buildOrderFormUrl } from './share/orderForm'
 import { shareStack } from './share/stackShare'
 import { ChatEditor } from './ui/ChatEditor'
 import { EditSheet } from './ui/EditSheet'
+import { HomeDashboard } from './ui/HomeDashboard'
 import { OfflineBadge } from './ui/OfflineBadge'
 import { OrderFormViewer } from './ui/OrderFormViewer'
 import { OrderImportSheet } from './ui/OrderImportSheet'
+import { OrdersInbox } from './ui/OrdersInbox'
+import { PublishSheet } from './ui/PublishSheet'
+import { ShopEditor } from './ui/ShopEditor'
+import { useOrdersInbox } from './ui/useOrdersInbox'
 import { SharePreviewCard } from './ui/SharePreviewCard'
 import { VersionHistorySheet } from './ui/VersionHistorySheet'
 
-const STARTER_ID = 'starter-tailor-tracker'
 
 type SharedLink = Extract<LinkDecodeResult, { kind: 'stack' | 'orderForm' }>
 
@@ -83,6 +87,10 @@ function StackScreen({
   const [editing, setEditing] = useState<Component | null>(null)
   const [history, setHistory] = useState(false)
   const [importing, setImporting] = useState(false)
+  const [publishing, setPublishing] = useState(false)
+  const [shopOpen, setShopOpen] = useState(false)
+  const [ordersOpen, setOrdersOpen] = useState(false)
+  const inbox = useOrdersInbox(db, row.id)
   const firstCollection = Object.keys(stack.collections)[0]
 
   const runtime: Runtime = useMemo(
@@ -123,7 +131,20 @@ function StackScreen({
         <ToolButton label="SHARE" onClick={() => void share()} />
         <ToolButton label="ORDER FORM" onClick={() => void shareOrderForm()} />
         <ToolButton label="IMPORT" onClick={() => setImporting(true)} />
+        <ToolButton label="SHOP" onClick={() => setShopOpen(true)} />
+        {stack.storefront && <ToolButton label="PUBLISH" onClick={() => setPublishing(true)} />}
+        {stack.storefront && (
+          <ToolButton
+            label={inbox.newCount > 0 ? `ORDERS (${inbox.newCount})` : 'ORDERS'}
+            onClick={() => setOrdersOpen(true)}
+          />
+        )}
       </div>
+      {shopOpen && (
+        <ShopEditor stack={stack} stackId={row.id} db={db} onSaved={setNotice} onClose={() => setShopOpen(false)} />
+      )}
+      {publishing && <PublishSheet stack={stack} stackId={row.id} db={db} onClose={() => setPublishing(false)} />}
+      {ordersOpen && <OrdersInbox inbox={inbox} onClose={() => setOrdersOpen(false)} />}
       {buildMode && (
         <p className="font-body" style={{ margin: '0 0 8px', background: '#fff', border: '2px solid #000', padding: 8 }}>
           Edit mode: press and hold any item to change it.
@@ -171,6 +192,19 @@ function HomeScreen({
   setNotice: (m: string) => void
 }) {
   const fileRef = useRef<HTMLInputElement>(null)
+  const backUp = async () => {
+    try {
+      // REQ-3.8, 3.9: Owner_Tokens go into the file only after explicit confirmation.
+      const includeOwnerTokens =
+        (await hasOwnerTokens(db)) &&
+        window.confirm(
+          'Anyone who holds this backup file can manage your storefront. OK adds your shop access to the file. Cancel makes the backup without it.',
+        )
+      await exportBackup(db, { includeOwnerTokens })
+    } catch {
+      setNotice('Could not make a backup.')
+    }
+  }
   const restore = async (file: File | undefined) => {
     if (!file) return
     try {
@@ -187,6 +221,7 @@ function HomeScreen({
         <p className="font-body" style={{ margin: '0 0 12px' }}>
           Tap an app to use it. Describe a new one in the box below.
         </p>
+        <HomeDashboard />
         <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
           {stacks.map((s) => (
             <li key={s.id}>
@@ -197,7 +232,7 @@ function HomeScreen({
           ))}
         </ul>
         <div style={{ ...bar, marginTop: 12, marginBottom: 0 }}>
-          <ToolButton label="BACK UP" onClick={() => void exportBackup(db).catch(() => setNotice('Could not make a backup.'))} />
+          <ToolButton label="BACK UP" onClick={() => void backUp()} />
           <ToolButton label="RESTORE" onClick={() => fileRef.current?.click()} />
           <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={(e) => void restore(e.target.files?.[0])} />
         </div>
@@ -218,12 +253,7 @@ export default function App() {
   // Request persistent storage once, and install the starter app on first launch.
   useEffect(() => {
     void requestPersistentStorage(db, setNotice)
-    void (async () => {
-      if ((await db.stacks.count()) === 0) {
-        const stack = loadStack(tailorTracker)
-        await saveStack(db, { id: STARTER_ID, name: stack.name, stack, createdAt: new Date().toISOString() })
-      }
-    })()
+    void seedStarters(db)
   }, [])
 
   // Detect a share link once on mount; nothing is written until the user agrees.

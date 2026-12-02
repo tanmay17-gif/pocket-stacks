@@ -25,6 +25,7 @@ npm install
 npm run dev
 npm test
 ```
+For AI chat in `npm run dev`, copy `infra/.env.example` to `infra/.env` and set `GEMINI_API_KEY` (free key from Google AI Studio) and `GEMINI_MODEL_ID`. Restart the dev server after editing it.
 
 ## How it's built with Kiro
 

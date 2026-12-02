@@ -1,4 +1,3 @@
-import { BedrockRuntimeClient, InvokeModelCommand } from '@aws-sdk/client-bedrock-runtime'
 import { z } from 'zod'
 import { StackSchema } from '../src/schema/stack.js'
 import type { AIRequestBody } from './types.js'
@@ -43,7 +42,11 @@ export interface LambdaResult {
 // ---------------------------------------------------------------------------
 
 const PATCH_TYPES =
-  'addField, removeField, renameCard, addComponent, updateComponent, setFormula, addQuestion'
+  'addField, removeField, renameCard, addComponent, updateComponent, setFormula, addQuestion, setStorefront, updateProduct'
+
+const STOREFRONT_SHAPE =
+  'Optional "storefront": { shopName, tagline?, themeId, currency (3 letters), whatsapp, products: up to 50 of ' +
+  '{ id (unique), name, description, priceMinorUnits (non-negative integer, e.g. paise or cents), category, emoji? (max 16 characters), available (boolean) } }.'
 
 export function buildSystemPrompt(mode: 'create' | 'edit'): string {
   if (mode === 'create') {
@@ -51,6 +54,7 @@ export function buildSystemPrompt(mode: 'create' | 'edit'): string {
       'You are the stack builder for Pocket Stacks, an app where users build small personal apps called stacks.',
       "Create a new stack from the user's description.",
       'Respond with a single valid JSON object that matches the Stack shape (name, cards, and their components).',
+      `If the user describes a shop with products to sell, also include a storefront. ${STOREFRONT_SHAPE}`,
       'Output only the JSON object. No markdown, no code fences, no commentary.',
     ].join('\n')
   }
@@ -59,6 +63,7 @@ export function buildSystemPrompt(mode: 'create' | 'edit'): string {
     "You receive the user's change request and the current stack as JSON. Apply the request as a list of patch operations.",
     'Respond with a single JSON array of patch objects, in the order they should be applied.',
     `Each patch has a "type" (one of: ${PATCH_TYPES}) plus that type's fields, and an "inverse" field holding the patch that exactly undoes it.`,
+    `Use setStorefront ({ storefront, previous }) to add, replace or remove the whole storefront, and updateProduct ({ productId, product, previous }) to change one product. Storefront shape: ${STOREFRONT_SHAPE}`,
     'Output only the JSON array. No markdown, no code fences, no commentary.',
   ].join('\n')
 }
@@ -72,34 +77,59 @@ export function buildUserContent(body: AIRequestBody): string {
 }
 
 // ---------------------------------------------------------------------------
-// Bedrock
+// Google Gemini (REST, called with fetch; no SDK)
 // ---------------------------------------------------------------------------
 
-const bedrock = new BedrockRuntimeClient({ region: process.env.AWS_REGION })
+const GEMINI_BASE_URL = 'https://generativelanguage.googleapis.com/v1beta/models'
+const GEMINI_TIMEOUT_MS = 25_000
 
-/** Invokes the model and returns its raw text output. Throws on any failure. */
+/** Gemini answered 429: the free-tier rate or daily quota is used up. Carries no request data. */
+export class GeminiRateLimitError extends Error {
+  constructor() {
+    super('Gemini rate limit reached')
+    this.name = 'GeminiRateLimitError'
+  }
+}
+
+/** True when both Gemini settings are present. The key is read here and nowhere else is it logged. */
+export function isAiConfigured(env: Record<string, string | undefined> = process.env): boolean {
+  return Boolean(env.GEMINI_API_KEY?.trim() && env.GEMINI_MODEL_ID?.trim())
+}
+
+/**
+ * Calls Gemini generateContent and returns the raw JSON text. Throws GeminiRateLimitError on HTTP 429
+ * and a plain Error on any other failure. The key goes in a header (never the URL) and no error message
+ * ever includes the request, the response body or the key.
+ */
 export async function invokeModel(systemPrompt: string, userContent: string): Promise<string> {
-  const modelId = process.env.BEDROCK_MODEL_ID
-  if (!modelId) throw new Error('BEDROCK_MODEL_ID is not configured')
+  const apiKey = process.env.GEMINI_API_KEY?.trim()
+  const modelId = process.env.GEMINI_MODEL_ID?.trim()
+  if (!apiKey || !modelId) throw new Error('Gemini is not configured')
 
-  const response = await bedrock.send(
-    new InvokeModelCommand({
-      modelId,
-      contentType: 'application/json',
-      accept: 'application/json',
-      body: JSON.stringify({
-        anthropic_version: 'bedrock-2023-05-31',
-        max_tokens: 8192,
-        system: systemPrompt,
-        messages: [{ role: 'user', content: [{ type: 'text', text: userContent }] }],
-      }),
+  const response = await fetch(`${GEMINI_BASE_URL}/${encodeURIComponent(modelId)}:generateContent`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+    body: JSON.stringify({
+      systemInstruction: { parts: [{ text: systemPrompt }] },
+      contents: [{ role: 'user', parts: [{ text: userContent }] }],
+      generationConfig: { responseMimeType: 'application/json', maxOutputTokens: 8192 },
     }),
-  )
+    signal: AbortSignal.timeout(GEMINI_TIMEOUT_MS),
+  })
 
-  const decoded: unknown = JSON.parse(new TextDecoder().decode(response.body))
-  const content = (decoded as { content?: { type?: string; text?: string }[] }).content
-  const text = content?.find((c) => c.type === 'text')?.text
-  if (typeof text !== 'string') throw new Error('Unexpected model response shape')
+  if (response.status === 429) throw new GeminiRateLimitError()
+  if (!response.ok) throw new Error(`Gemini request failed (${response.status})`)
+
+  const decoded = (await response.json()) as {
+    candidates?: { finishReason?: string; content?: { parts?: { text?: string }[] } }[]
+  }
+  const candidate = decoded.candidates?.[0]
+  if (candidate?.finishReason === 'MAX_TOKENS') throw new Error('Model output was cut off')
+  const text = candidate?.content?.parts
+    ?.map((p) => p.text)
+    .filter((t): t is string => typeof t === 'string')
+    .join('')
+  if (!text) throw new Error('Unexpected model response shape')
   return text
 }
 
@@ -191,6 +221,9 @@ export async function handler(event: LambdaEvent): Promise<LambdaResult> {
   }
   const mode = parsed.mode
 
+  if (!isAiConfigured()) {
+    return finish(method, mode, respond(503, JSON.stringify({ error: 'ai_not_configured' })))
+  }
   // Per-token rate limit.
   const token = getHeader(event, 'X-Device-Token')
   if (!token) {
@@ -207,12 +240,19 @@ export async function handler(event: LambdaEvent): Promise<LambdaResult> {
     )
   }
 
-  // Call Bedrock; return the raw model output as JSON.
+  // Call Gemini; return the raw model output as JSON.
   try {
     const text = await invokeModel(buildSystemPrompt(mode), buildUserContent(parsed as AIRequestBody))
     JSON.parse(text) // must be parseable; never forward malformed output (REQ-1.8)
     return finish(method, mode, respond(200, text))
-  } catch {
+  } catch (err) {
+    if (err instanceof GeminiRateLimitError) {
+      return finish(
+        method,
+        mode,
+        respond(429, JSON.stringify({ error: 'ai_rate_limited', retryAfter: 60 }), { 'Retry-After': '60' }),
+      )
+    }
     return finish(method, mode, respond(502, JSON.stringify({ error: 'AI service unavailable' })))
   }
 }

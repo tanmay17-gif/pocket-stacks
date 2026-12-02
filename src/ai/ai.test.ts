@@ -1,5 +1,6 @@
 import fc from 'fast-check'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { AI_NOT_CONFIGURED_MESSAGE, AIDailyCapError, AINotConfiguredError, callAI } from './client'
 import type { Patch } from '../data/db'
 import { stackArbitrary } from '../engine/engine.test'
 import type { Component, Field, Question } from '../schema/stack'
@@ -146,5 +147,78 @@ describe('ai test arbitraries', () => {
       }),
       { numRuns: 100 },
     )
+  })
+})
+
+describe('storefront-aware AI validation', () => {
+  const product = {
+    id: 'p1',
+    name: 'Tea',
+    description: '',
+    priceMinorUnits: 1000,
+    category: 'Drinks',
+    available: true,
+  }
+  const previous = { ...product, priceMinorUnits: 900 }
+
+  it('accepts an updateProduct patch with its inverse and rejects a negative price', () => {
+    const inverse = { type: 'updateProduct', productId: 'p1', product: previous, previous: product }
+    const ok = PatchWithInverseSchema.safeParse({
+      type: 'updateProduct', productId: 'p1', product, previous, inverse,
+    })
+    expect(ok.success).toBe(true)
+    const bad = PatchWithInverseSchema.safeParse({
+      type: 'updateProduct', productId: 'p1',
+      product: { ...product, priceMinorUnits: -1 }, previous, inverse,
+    })
+    expect(bad.success).toBe(false)
+  })
+
+  it('accepts a setStorefront patch and rejects duplicate product ids', () => {
+    const storefront = {
+      shopName: 'Shop', themeId: 'default', currency: 'INR', whatsapp: '9999999999',
+      products: [product],
+    }
+    const inverse = { type: 'setStorefront', previous: storefront }
+    expect(
+      PatchWithInverseSchema.safeParse({ type: 'setStorefront', storefront, inverse }).success,
+    ).toBe(true)
+    const dup = { ...storefront, products: [product, product] }
+    expect(
+      PatchWithInverseSchema.safeParse({ type: 'setStorefront', storefront: dup, inverse }).success,
+    ).toBe(false)
+  })
+})
+
+describe('AI not-configured and daily-cap messages (REQ-12)', () => {
+  const req = { mode: 'create' as const, message: 'hi' }
+  afterEach(() => {
+    vi.unstubAllEnvs()
+    vi.unstubAllGlobals()
+  })
+
+  it('makes no request and reports not configured when the URL is unset', async () => {
+    vi.stubEnv('VITE_AI_API_URL', '')
+    vi.stubEnv('VITE_API_URL', '')
+    const f = vi.fn()
+    vi.stubGlobal('fetch', f)
+    const err = await callAI(req, 't').catch((e: unknown) => e)
+    expect(err).toBeInstanceOf(AINotConfiguredError)
+    expect((err as Error).message).toBe(AI_NOT_CONFIGURED_MESSAGE)
+    expect(f).not.toHaveBeenCalled()
+  })
+
+  it('maps the route not-configured response without "AI request failed"', async () => {
+    vi.stubEnv('VITE_AI_API_URL', 'https://x.test')
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ error: 'ai_not_configured' }), { status: 503 })))
+    const err = await callAI(req, 't').catch((e: unknown) => e)
+    expect(err).toBeInstanceOf(AINotConfiguredError)
+    expect((err as Error).message).not.toContain('AI request failed')
+  })
+
+  it('maps the daily cap response', async () => {
+    vi.stubEnv('VITE_AI_API_URL', 'https://x.test')
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ error: 'ai_daily_cap' }), { status: 429 })))
+    await expect(callAI(req, 't')).rejects.toBeInstanceOf(AIDailyCapError)
   })
 })
