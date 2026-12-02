@@ -4,17 +4,37 @@ import { requestPersistentStorage } from './data/storage'
 import { StackRenderer } from './engine/StackRenderer'
 import { loadStack } from './schema/stack'
 import tailorTracker from './stacks/tailor-tracker.json'
+import { detectAndDecodeFragment, type LinkDecodeResult } from './share/linkHandler'
 import { OfflineBadge } from './ui/OfflineBadge'
+import { OrderFormViewer } from './ui/OrderFormViewer'
+import { SharePreviewCard } from './ui/SharePreviewCard'
 
 const stack = loadStack(tailorTracker)
 
 export default function App() {
   const [notice, setNotice] = useState<string | null>(null)
+  const [link, setLink] = useState<Extract<LinkDecodeResult, { kind: 'stack' | 'orderForm' }> | null>(null)
 
   // REQ-7.1: request persistent storage once on first mount.
   useEffect(() => {
     void requestPersistentStorage(db, setNotice)
   }, [])
+
+  // DS-DECODE-LINK: detect a share link once on mount. No DB writes here.
+  useEffect(() => {
+    void detectAndDecodeFragment().then((result) => {
+      if (result.kind === 'stack' || result.kind === 'orderForm') {
+        setLink(result)
+      } else if (result.kind === 'error') {
+        setNotice(`Could not open shared link: ${result.message}`)
+      }
+    })
+  }, [])
+
+  const clearLink = (): void => {
+    setLink(null)
+    history.replaceState(null, '', window.location.pathname + window.location.search)
+  }
 
   // No AI-edit controls exist yet. When added (ai-builder spec), gate them on
   // useOnlineStatus() and show an explanatory label while offline (REQ-7.7).
@@ -44,6 +64,10 @@ export default function App() {
             </button>
           </div>
         )}
+        {link?.kind === 'stack' && (
+          <SharePreviewCard stack={link.stack} db={db} onAdd={clearLink} onDismiss={clearLink} />
+        )}
+        {link?.kind === 'orderForm' && <OrderFormViewer catalog={link.catalog} />}
         <StackRenderer stack={stack} />
       </div>
     </main>

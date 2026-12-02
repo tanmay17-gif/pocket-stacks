@@ -1,0 +1,194 @@
+{
+  "pbtResults": {
+    "9.1 Create `src/share/share.test.ts` with codec round-trip and rejection properties per DS-TST.": {
+      "status": "passed",
+      "lastRunTimestamp": 1796213924521
+    },
+    "9.3 Add duplicate-detection and forkedFrom properties to `src/share/share.test.ts`.": {
+      "status": "passed",
+      "lastRunTimestamp": 1796214061349
+    }
+  },
+  "executionHistory": {
+    "1. Implement the deflate-raw codec": [
+      {
+        "executionId": "6cc5b466-4730-4aeb-913d-a7ec4d051e51",
+        "chatSessionId": "sess_8e63e5d6-8ede-4e8f-82a2-f19823fd4ce5",
+        "timestamp": 1796212753415
+      },
+      {
+        "executionId": "6cc5b466-4730-4aeb-913d-a7ec4d051e51",
+        "chatSessionId": "sess_8e63e5d6-8ede-4e8f-82a2-f19823fd4ce5",
+        "timestamp": 1796212803144
+      }
+    ],
+    "2. Implement stack-sharing utilities": [
+      {
+        "executionId": "55584304-e744-42b5-94dc-71dc9c32ac25",
+        "chatSessionId": "sess_291cbb30-ef5c-4c07-bee0-680ee6811224",
+        "timestamp": 1796212952343
+      },
+      {
+        "executionId": "55584304-e744-42b5-94dc-71dc9c32ac25",
+        "chatSessionId": "sess_291cbb30-ef5c-4c07-bee0-680ee6811224",
+        "timestamp": 1796213028553
+      }
+    ],
+    "3. Implement share preview card UI": [
+      {
+        "executionId": "c2676d52-a140-43c3-8b94-b4d50698e7d1",
+        "chatSessionId": "sess_b36891c6-c9e4-4471-bf96-ee4ec3b5cc82",
+        "timestamp": 1796213095946
+      },
+      {
+        "executionId": "c2676d52-a140-43c3-8b94-b4d50698e7d1",
+        "chatSessionId": "sess_b36891c6-c9e4-4471-bf96-ee4ec3b5cc82",
+        "timestamp": 1796213178547
+      },
+      {
+        "executionId": "1ad71fe4-476e-48bc-9d62-848e28ff2f14",
+        "chatSessionId": "sess_5c63b149-94a7-4b5e-8f83-356880ecec68",
+        "timestamp": 1796213191396
+      },
+      {
+        "executionId": "1ad71fe4-476e-48bc-9d62-848e28ff2f14",
+        "chatSessionId": "sess_5c63b149-94a7-4b5e-8f83-356880ecec68",
+        "timestamp": 1796213235578
+      }
+    ],
+    "4. Implement share-link detection and decoding": [
+      {
+        "executionId": "5fca261b-669e-424e-8a21-35aff9adfb7c",
+        "chatSessionId": "sess_2ed00a22-95b6-4da8-933f-fdb58e03bd6f",
+        "timestamp": 1796213247911
+      },
+      {
+        "executionId": "5fca261b-669e-424e-8a21-35aff9adfb7c",
+        "chatSessionId": "sess_2ed00a22-95b6-4da8-933f-fdb58e03bd6f",
+        "timestamp": 1796213329753
+      }
+    ],
+    "5. Implement order form utilities": [
+      {
+        "executionId": "47cd4c99-5cf3-4e25-bbfa-360a002459f6",
+        "chatSessionId": "sess_aca003f4-a9ed-43cd-9d34-fa9fb4d24945",
+        "timestamp": 1796213472527
+      },
+      {
+        "executionId": "47cd4c99-5cf3-4e25-bbfa-360a002459f6",
+        "chatSessionId": "sess_aca003f4-a9ed-43cd-9d34-fa9fb4d24945",
+        "timestamp": 1796213538632
+      }
+    ],
+    "6. Implement order form viewer UI": [
+      {
+        "executionId": "d2e385f3-9dc3-47cd-8579-43f5c17862ea",
+        "chatSessionId": "sess_8b256e56-6e95-4759-bbb2-ca9284235a26",
+        "timestamp": 1796213556204
+      },
+      {
+        "executionId": "d2e385f3-9dc3-47cd-8579-43f5c17862ea",
+        "chatSessionId": "sess_8b256e56-6e95-4759-bbb2-ca9284235a26",
+        "timestamp": 1796213644877
+      }
+    ],
+    "7.1 Implement `src/share/orderImport.ts` with `decodeOrderCode` and `confirmImport` per DS-IMPORT.": [
+      {
+        "executionId": "48fc3104-5e79-490a-9a71-78fc4cbbd452",
+        "chatSessionId": "sess_d7e6bad6-e798-4cf6-942f-b0e0293035ac",
+        "timestamp": 1796213673566
+      },
+      {
+        "executionId": "48fc3104-5e79-490a-9a71-78fc4cbbd452",
+        "chatSessionId": "sess_d7e6bad6-e798-4cf6-942f-b0e0293035ac",
+        "timestamp": 1796213743079
+      }
+    ],
+    "7.2 Implement `src/ui/OrderImportSheet.tsx` with the `OrderImportSheet` component per DS-IMPORT.": [
+      {
+        "executionId": "48fc3104-5e79-490a-9a71-78fc4cbbd452",
+        "chatSessionId": "sess_d7e6bad6-e798-4cf6-942f-b0e0293035ac",
+        "timestamp": 1796213743596
+      },
+      {
+        "executionId": "48fc3104-5e79-490a-9a71-78fc4cbbd452",
+        "chatSessionId": "sess_d7e6bad6-e798-4cf6-942f-b0e0293035ac",
+        "timestamp": 1796213793854
+      }
+    ],
+    "7. Implement order import logic and UI": [
+      {
+        "executionId": "48fc3104-5e79-490a-9a71-78fc4cbbd452",
+        "chatSessionId": "sess_d7e6bad6-e798-4cf6-942f-b0e0293035ac",
+        "timestamp": 1796213793883
+      }
+    ],
+    "8. Checkpoint — Ensure all tests pass": [
+      {
+        "executionId": "4f41bd0c-6d0b-496b-983a-0f28e39e8e57",
+        "chatSessionId": "sess_725056cd-5e92-4b86-94b1-10101020efcd",
+        "timestamp": 1796213814454
+      },
+      {
+        "executionId": "4f41bd0c-6d0b-496b-983a-0f28e39e8e57",
+        "chatSessionId": "sess_725056cd-5e92-4b86-94b1-10101020efcd",
+        "timestamp": 1796213843335
+      }
+    ],
+    "9.1 Create `src/share/share.test.ts` with codec round-trip and rejection properties per DS-TST.": [
+      {
+        "executionId": "1f25e219-485b-4b3c-a4b9-f94526a1da1a",
+        "chatSessionId": "sess_7e8b0053-328f-4fa0-9e1c-fb4670a6f460",
+        "timestamp": 1796213875997
+      },
+      {
+        "executionId": "1f25e219-485b-4b3c-a4b9-f94526a1da1a",
+        "chatSessionId": "sess_7e8b0053-328f-4fa0-9e1c-fb4670a6f460",
+        "timestamp": 1796213940448
+      }
+    ],
+    "9.2 Add order-code and share-URL properties to `src/share/share.test.ts`.": [
+      {
+        "executionId": "1f25e219-485b-4b3c-a4b9-f94526a1da1a",
+        "chatSessionId": "sess_7e8b0053-328f-4fa0-9e1c-fb4670a6f460",
+        "timestamp": 1796213940483
+      },
+      {
+        "executionId": "1f25e219-485b-4b3c-a4b9-f94526a1da1a",
+        "chatSessionId": "sess_7e8b0053-328f-4fa0-9e1c-fb4670a6f460",
+        "timestamp": 1796214012892
+      }
+    ],
+    "9.3 Add duplicate-detection and forkedFrom properties to `src/share/share.test.ts`.": [
+      {
+        "executionId": "1f25e219-485b-4b3c-a4b9-f94526a1da1a",
+        "chatSessionId": "sess_7e8b0053-328f-4fa0-9e1c-fb4670a6f460",
+        "timestamp": 1796214013202
+      },
+      {
+        "executionId": "1f25e219-485b-4b3c-a4b9-f94526a1da1a",
+        "chatSessionId": "sess_7e8b0053-328f-4fa0-9e1c-fb4670a6f460",
+        "timestamp": 1796214080288
+      }
+    ],
+    "9. Implement property-based tests": [
+      {
+        "executionId": "1f25e219-485b-4b3c-a4b9-f94526a1da1a",
+        "chatSessionId": "sess_7e8b0053-328f-4fa0-9e1c-fb4670a6f460",
+        "timestamp": 1796214080319
+      }
+    ],
+    "10. Final checkpoint — Ensure all tests pass": [
+      {
+        "executionId": "697a4a93-cd97-4539-9642-ab8821e23860",
+        "chatSessionId": "sess_60e747f9-74cb-492c-8514-217147c626bf",
+        "timestamp": 1796214100002
+      },
+      {
+        "executionId": "697a4a93-cd97-4539-9642-ab8821e23860",
+        "chatSessionId": "sess_60e747f9-74cb-492c-8514-217147c626bf",
+        "timestamp": 1796214136511
+      }
+    ]
+  }
+}
