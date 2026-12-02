@@ -112,7 +112,7 @@ export const db = new PocketStacksDB()
 
 // ── Zod row schemas (backup/restore validation, REQ-6.4) ─────────────────────
 
-const PatchSchema: z.ZodType<Patch> = z.discriminatedUnion('type', [
+export const PatchSchema: z.ZodType<Patch> = z.discriminatedUnion('type', [
   z.object({
     type: z.literal('addField'),
     collectionName: z.string(),
