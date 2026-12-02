@@ -1,0 +1,114 @@
+{
+  "schemaVersion": 1,
+  "name": "Tailor Tracker",
+  "version": 1,
+  "collections": {
+    "orders": {
+      "fields": [
+        { "name": "customerName", "type": "text", "required": true },
+        { "name": "phone", "type": "text" },
+        { "name": "item", "type": "text", "required": true },
+        { "name": "measurements", "type": "text" },
+        { "name": "price", "type": "money", "required": true },
+        { "name": "advance", "type": "money" },
+        { "name": "dueDate", "type": "date" },
+        {
+          "name": "status",
+          "type": "dropdown",
+          "options": ["Pending", "Cutting", "Stitching", "Done", "Delivered"]
+        },
+        { "name": "paid", "type": "checkbox" },
+        { "name": "balance", "type": "formula", "expr": "price - advance" }
+      ]
+    },
+    "materials": {
+      "fields": [
+        { "name": "name", "type": "text", "required": true },
+        { "name": "unit", "type": "text" },
+        { "name": "stock", "type": "number" },
+        { "name": "reorderAt", "type": "number" },
+        { "name": "costPerUnit", "type": "money" }
+      ]
+    }
+  },
+  "cards": [
+    {
+      "id": "home",
+      "title": "My Shop",
+      "components": [
+        { "type": "text", "content": "Welcome to your shop." },
+        { "type": "button", "label": "New Order", "actions": [{ "type": "goto", "card": "new-order" }] },
+        { "type": "button", "label": "All Orders", "actions": [{ "type": "goto", "card": "orders" }] },
+        { "type": "button", "label": "Materials", "actions": [{ "type": "goto", "card": "materials" }] },
+        { "type": "list", "from": "orders", "card": "order-detail", "limit": 5 }
+      ]
+    },
+    {
+      "id": "new-order",
+      "title": "New Order",
+      "components": [
+        {
+          "type": "form",
+          "collection": "orders",
+          "fields": ["customerName", "phone", "item", "measurements", "price", "advance", "dueDate", "status"]
+        },
+        {
+          "type": "button",
+          "label": "Save",
+          "actions": [
+            { "type": "save", "collection": "orders" },
+            { "type": "goto", "card": "home" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "orders",
+      "title": "Orders",
+      "components": [
+        { "type": "table", "from": "orders", "columns": ["customerName", "item", "status", "balance"] },
+        { "type": "button", "label": "← Back", "actions": [{ "type": "goto", "card": "home" }] }
+      ]
+    },
+    {
+      "id": "order-detail",
+      "title": "Order Detail",
+      "components": [
+        { "type": "text", "content": "Customer name" },
+        { "type": "text", "content": "Phone" },
+        { "type": "text", "content": "Item" },
+        { "type": "text", "content": "Measurements" },
+        { "type": "text", "content": "Price" },
+        { "type": "text", "content": "Advance" },
+        { "type": "text", "content": "Due date" },
+        { "type": "text", "content": "Status" },
+        { "type": "text", "content": "Paid" },
+        { "type": "text", "content": "Balance" },
+        {
+          "type": "button",
+          "label": "Mark Done",
+          "actions": [
+            { "type": "set", "field": "status", "value": "Done" },
+            { "type": "goto", "card": "orders" }
+          ]
+        },
+        { "type": "button", "label": "← Back", "actions": [{ "type": "goto", "card": "orders" }] }
+      ]
+    },
+    {
+      "id": "materials",
+      "title": "Materials",
+      "components": [
+        { "type": "table", "from": "materials", "columns": ["name", "stock", "reorderAt"] },
+        { "type": "button", "label": "← Back", "actions": [{ "type": "goto", "card": "home" }] }
+      ]
+    }
+  ],
+  "questions": [
+    { "id": "unpaid-orders", "label": "Unpaid orders", "from": "orders", "where": "paid = 0" },
+    { "id": "done-not-delivered", "label": "Done, not delivered", "from": "orders", "where": "status = 'Done'" },
+    { "id": "low-stock", "label": "Low stock", "from": "materials", "where": "stock < reorderAt" },
+    { "id": "total-outstanding", "label": "Total outstanding", "from": "orders", "total": "sum(balance)" }
+  ],
+  "settings": { "currency": "INR" }
+}

@@ -2,7 +2,7 @@
 
 ## Overview
 
-Implement the bills module end-to-end: types and arithmetic, bill number management, Noto Sans font bundle, PDF generation, bill storage, sharing and reminders, `makePdf` action wiring, and property tests. All files compile under TypeScript `strict: true`. No `eval`, `new Function`, `innerHTML` with bill content, or `dangerouslySetInnerHTML` anywhere in the module. Each task builds on the previous, ending with the action wiring and property tests connecting everything.
+Implement the bills module end-to-end: types and arithmetic, bill number management, text rendering helpers (built-in Helvetica with a canvas fallback for Indian scripts and the ₹ sign), PDF generation, bill storage, sharing and reminders, `makePdf` action wiring, and property tests. All files compile under TypeScript `strict: true`. No `eval`, `new Function`, `innerHTML` with bill content, or `dangerouslySetInnerHTML` anywhere in the module. Each task builds on the previous, ending with the action wiring and property tests connecting everything.
 
 ## Tasks
 
@@ -20,22 +20,24 @@ Implement the bills module end-to-end: types and arithmetic, bill number managem
   - Implement `incrementBillCounter(counter, db)` — writes `counter + 1` to settings key `"billCounter"`; must only be called after `insertBill` succeeds per DS-NUMBER.
   - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 10.3_
 
-- [ ] 3. Bundle Noto Sans font and update CREDITS.md
-  - Download the Noto Sans Regular TTF binary (SIL OFL 1.1) and encode it as a base64 string per DS-FONT.
-  - Export `NOTO_SANS_BASE64: string` from `src/bills/fonts/notoSans.ts` with an inline comment noting the SIL OFL 1.1 license and attribution in `CREDITS.md` per DS-FONT.
-  - Add an entry to `CREDITS.md` recording the Noto Sans font name, license (SIL OFL 1.1), and source URL per DS-FONT.
-  - _Requirements: 4.4, 4.5, 10.6_
+- [ ] 3. Implement text rendering helpers
+  - Implement `canEncodeWithHelvetica(text)` in `src/bills/textRender.ts`: returns `true` when every code point is within U+0000–U+00FF per DS-TEXT.
+  - Implement `renderLineToCanvas(text, style)`: draw the whole line on an off-screen canvas with the device fonts (`system-ui, sans-serif`), black on transparent, sized at `CANVAS_DPI = 300` relative to the placed size; return the canvas with `widthMm`, `heightMm`, and `ascentMm`, or `null` when no 2D context is available per DS-TEXT.
+  - Implement `drawTextLine(doc, text, x, y, style)`: use `doc.setFont('helvetica', ...)` and `doc.text` for encodable lines; otherwise `doc.addImage` of the canvas PNG with the same baseline and alignment; when the canvas is unavailable, replace each character above U+00FF with `?`, draw with Helvetica, and `console.warn` without throwing per DS-TEXT.
+  - Do not bundle, embed, or download any font file; no `CREDITS.md` change is needed.
+  - Pass the canvas data URL only to `doc.addImage`; no `innerHTML`, `eval`, or `new Function`.
+  - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.5, 4.6, 10.1, 10.3, 10.4_
 
 - [ ] 4. Implement PDF generator
-  - [ ] 4.1 Implement `generateBill(billData: BillData): Promise<Blob>` with `new jsPDF({ unit: 'mm', format: 'a4' })` and return `jsPDF.output('blob')`; register Noto Sans via `addFileToVFS`/`addFont`/`setFont` per DS-PDF and DS-FONT.
+  - [ ] 4.1 Implement `generateBill(billData: BillData): Promise<Blob>` with `new jsPDF({ unit: 'mm', format: 'a4' })` and return `jsPDF.output('blob')`; draw every text line through `drawTextLine` from Task 3 (Helvetica for Latin-1, canvas image otherwise) and never call `doc.text` directly per DS-PDF and DS-TEXT.
     - No network calls, no DB calls, no side effects beyond producing the Blob.
     - Layout order: shop name header (omit when absent), bill number + date, customer name, line items table, subtotal row, discount row (omit when `0`), tax row (omit when `0`), net total (bold), paid row (omit when `0`), balance due (bold), bill note footer (omit when absent) per DS-PDF.
     - Format `billDate` as `DD/MM/YYYY`; display bill number in header per DS-PDF.
     - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 3.8, 3.9, 4.1, 4.2, 10.1, 10.3, 10.4, 10.5_
-  - [ ] 4.2 Implement `formatMinorUnits(amount, currency)`, `needsCanvasFallback(text)`, `renderTextAsImage(text, fontSize)`, and `addCanvasTextToPdf(doc, canvas, x, y)` per DS-FONT for display formatting and canvas fallback.
-    - `needsCanvasFallback` returns `true` when any character has code point > 255.
-    - `formatMinorUnits` divides by the minor-unit factor and formats with `Intl.NumberFormat`; used only for display — BillData values remain integers.
-    - _Requirements: 3.4, 4.3, 10.3_
+  - [ ] 4.2 Implement `formatMinorUnits(amount, currency)` per DS-PDF for display formatting.
+    - Divide by the currency's minor-unit factor and format with `Intl.NumberFormat`; used only for display — BillData values remain integers.
+    - INR output contains the ₹ sign, so those lines take the canvas path in `drawTextLine` automatically.
+    - _Requirements: 3.4, 10.3_
 
 - [ ] 5. Implement bill storage
   - Implement `storeBill(billData, stackId, db): Promise<string>` — call `BillDataSchema.parse(billData)` first, re-throw `ZodError` without touching DB on failure per DS-STORE.

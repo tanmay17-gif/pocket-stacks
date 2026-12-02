@@ -2,7 +2,7 @@
 
 ## Introduction
 
-The bills feature lets Pocket Stacks owners generate professional PDF bills on their device, share them via WhatsApp or a direct download, and send payment reminders — all without any network call during generation. It wires the existing `makePdf` ButtonAction stub to a bill module that assembles a bill from a linked record, assigns a unique bill number, renders a formatted PDF using jsPDF with Noto Sans for Indian script support, stores the bill locally, and composes a wa.me link the owner sends themselves. All monetary amounts are stored and computed as integer minor units; no floats are used anywhere in the pipeline.
+The bills feature lets Pocket Stacks owners generate professional PDF bills on their device, share them via WhatsApp or a direct download, and send payment reminders — all without any network call during generation. It wires the existing `makePdf` ButtonAction stub to a bill module that assembles a bill from a linked record, assigns a unique bill number, renders a formatted PDF using jsPDF, drawing Latin text with the built-in Helvetica font and rendering Indian scripts and currency symbols such as the ₹ sign with the device's own fonts as high-resolution images, stores the bill locally, and composes a wa.me link the owner sends themselves. All monetary amounts are stored and computed as integer minor units; no floats are used anywhere in the pipeline.
 
 ## Glossary
 
@@ -12,6 +12,7 @@ The bills feature lets Pocket Stacks owners generate professional PDF bills on t
 - **Device_Prefix**: A 4-character alphanumeric string generated once per device and stored in settings under the key `billPrefix`.
 - **Bill_Counter**: A sequential integer stored in settings under the key `billCounter`, incremented after each bill is generated.
 - **Line_Item**: One row in a bill: description, quantity, unit price (integer minor units), and computed line total (integer minor units).
+- **Text_Line**: A single string drawn at one position in the PDF, such as a header, a table cell, or a totals label or value.
 - **Net_Total**: Gross total minus discount plus tax, expressed in integer minor units.
 - **Balance_Due**: Net total minus paid amount, expressed in integer minor units.
 - **Minor_Unit**: The smallest indivisible unit of a currency (e.g. paise for INR, cents for USD).
@@ -76,18 +77,18 @@ The bills feature lets Pocket Stacks owners generate professional PDF bills on t
 
 ---
 
-### Requirement 4: Font Handling
+### Requirement 4: Text Rendering for Indian Scripts and Currency Symbols
 
-**User Story:** As a shop owner who may use Indian scripts (Hindi, Marathi), I want the PDF to render my text correctly, so that my customers can read bills in their language.
+**User Story:** As a shop owner who writes in Hindi, Tamil, or other Indian scripts and uses the ₹ sign, I want the PDF to show my text correctly without the app shipping a large font file, so that my customers can read bills in their language.
 
 #### Acceptance Criteria
 
-1. THE System SHALL embed Noto Sans (or Noto Sans Devanagari for Devanagari script) in the PDF via the jsPDF virtual file system (VFS) mechanism.
-2. WHEN the Noto Sans font binary is available in the VFS at generation time, THE System SHALL use it to render all text in the PDF.
-3. WHEN the Noto Sans font binary is not available in the VFS at generation time, THE System SHALL fall back to canvas-rendered text for any characters outside the Latin-1 Unicode range (U+0000–U+00FF).
-4. THE System SHALL record the Noto Sans font license in `CREDITS.md` before shipping this feature.
-5. THE System SHALL NOT embed or use any font that is not open-licensed (SIL OFL or Apache 2.0 or equivalent permissive license).
-
+1. WHEN every character in a Text_Line is within the Latin-1 Unicode range (U+0000–U+00FF), THE System SHALL draw that Text_Line using jsPDF's built-in Helvetica font.
+2. WHEN a Text_Line contains any character outside the Latin-1 Unicode range (for example Devanagari, Tamil, or the ₹ sign), THE System SHALL render the entire Text_Line to an off-screen canvas using the device's installed fonts and place the result in the PDF as an image.
+3. THE System SHALL render each canvas-rendered Text_Line at a resolution of at least 300 DPI relative to the size at which the image is placed in the PDF.
+4. THE System SHALL place a canvas-rendered Text_Line with the same position, alignment, baseline, apparent font size, and weight as the equivalent Helvetica Text_Line.
+5. THE System SHALL NOT bundle, embed, or download any font file for PDF generation.
+6. IF the canvas 2D context is unavailable, THEN THE System SHALL replace each character outside the Latin-1 range in that Text_Line with "?", draw it using Helvetica, and log a warning without throwing.
 ---
 
 ### Requirement 5: Sharing
@@ -173,4 +174,3 @@ The bills feature lets Pocket Stacks owners generate professional PDF bills on t
 3. THE System SHALL compile the bills module under TypeScript `strict: true` with no `any` types unless each usage is commented with a reason.
 4. THE System SHALL generate PDFs, store bills, and compose sharing links without any network call, so that all bill operations work when the device is offline.
 5. THE System SHALL store and compute all monetary values as integers in minor units; no floating-point arithmetic is permitted on monetary values.
-6. THE System SHALL record the Noto Sans font license and any other third-party assets introduced by this feature in `CREDITS.md`.

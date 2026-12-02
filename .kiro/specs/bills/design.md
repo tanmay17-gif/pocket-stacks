@@ -9,7 +9,7 @@ The feature is structured around five concerns, each in a dedicated module under
 1. **Types and schemas** (`types.ts`) — `BillData`, `LineItem`, `BillDataSchema`. All monetary fields are integers in minor units; Zod enforces this at every boundary.
 2. **Arithmetic** (`arithmetic.ts`) — four pure functions that compute line totals, gross total, net total, and balance due. No floats, no side effects.
 3. **Bill number** (`billNumber.ts`) — prefix generation and sequential counter management backed by the `settings` repository.
-4. **PDF generation** (`pdfGenerator.ts`) — jsPDF-based renderer with Noto Sans embedding and a canvas fallback for non-Latin-1 text.
+4. **PDF generation** (`pdfGenerator.ts`, `textRender.ts`) — jsPDF renderer that draws Latin-1 text with the built-in Helvetica font and renders any other line (Hindi, Tamil, the ₹ sign) to a high-resolution canvas with the device's fonts, placed in the PDF as an image.
 5. **Storage, sharing, and reminders** (`billStore.ts`, `billShare.ts`, `reminder.ts`) — Zod-validated write to the `bills` table; Web Share API / `<a download>` fallback; `wa.me` links the owner sends manually.
 
 A thin modification to `src/engine/actions.ts` wires the `makePdf` case to the pipeline. All files compile under TypeScript `strict: true`. No `eval`, `new Function`, `innerHTML` with bill content, or `dangerouslySetInnerHTML` anywhere in this spec (REQ-10.1).
@@ -24,8 +24,8 @@ flowchart TD
     B -->|1 getNextBillNumber| C[billNumber.ts]
     B -->|2 assemble + computeArithmetic| D[arithmetic.ts]
     B -->|3 generateBill| E[pdfGenerator.ts]
-    E -->|embed font| F[fonts/notoSans.ts]
-    E -->|canvas fallback| G[renderTextAsImage]
+    E -->|every text line| F[textRender.ts\ndrawTextLine]
+    F -->|characters above U+00FF| G[canvas image via addImage]
     B -->|4 storeBill| H[billStore.ts]
     H -->|BillDataSchema.parse| I[types.ts]
     H -->|insertBill| J[(Dexie\nbills table)]
@@ -219,7 +219,7 @@ export function formatMinorUnits(amount: number, currency: string): string
 
 **jsPDF configuration**:
 - `new jsPDF({ unit: 'mm', format: 'a4' })`
-- Font embedding via `addFileToVFS` / `addFont` / `setFont` from `DS-FONT`.
+- All text is drawn through `drawTextLine` from `DS-TEXT`; `generateBill` never calls `doc.text` directly.
 - Returns `jsPDF.output('blob')`.
 
 **PDF layout order** (REQ-3.3):
@@ -244,57 +244,64 @@ export function formatMinorUnits(amount: number, currency: string): string
 
 ---
 
-### DS-FONT — Font embedding and canvas fallback (`src/bills/fonts/`)
+### DS-TEXT — Text rendering: Helvetica with canvas fallback (`src/bills/textRender.ts`)
+
+No font file is bundled, embedded, or downloaded (REQ-4.5). Text that Helvetica can encode is drawn with jsPDF's built-in Helvetica. Any other line is drawn to a canvas with the device's fonts and placed in the PDF as an image. The unit of decision is the whole Text_Line (one header, table cell, or totals label or value), so a line never mixes Helvetica text and image fragments with different baselines.
 
 ```ts
-// src/bills/fonts/notoSans.ts
+// src/bills/textRender.ts
+
+export interface TextStyle {
+  fontSizePt: number
+  weight:     'normal' | 'bold'
+  italic?:    boolean
+  align?:     'left' | 'right'
+}
+
+/** Resolution of canvas-rendered lines, relative to the size placed in the PDF (REQ-4.3). */
+export const CANVAS_DPI = 300
 
 /**
- * Noto Sans Regular font file, base64-encoded.
- * Bundled at build time via Vite's ?url or inline base64 import.
- * License: SIL OFL 1.1 — recorded in CREDITS.md (REQ-4.4, REQ-4.5, REQ-10.6).
+ * True if every code point in text is within U+0000–U+00FF, so the built-in
+ * Helvetica font can encode it (REQ-4.1).
  */
-export const NOTO_SANS_BASE64: string
-```
-
-**Font registration in `generateBill`** (REQ-4.1, REQ-4.2):
-```ts
-doc.addFileToVFS('NotoSans-Regular.ttf', NOTO_SANS_BASE64)
-doc.addFont('NotoSans-Regular.ttf', 'NotoSans', 'normal')
-doc.setFont('NotoSans')
-```
-
-**Canvas fallback** (REQ-4.3):
-
-```ts
-/**
- * Returns true if any character in text has a code point > 255 (outside Latin-1).
- * Used to decide whether to fall back to canvas rendering for a text segment.
- */
-export function needsCanvasFallback(text: string): boolean
+export function canEncodeWithHelvetica(text: string): boolean
 
 /**
- * Draws text to an off-screen canvas using the system font at the given font size.
- * Returns the canvas element.
- * No network calls; runs entirely in-process.
+ * Draws the whole line on an off-screen canvas using the device's fonts
+ * (font-family: system-ui, sans-serif). Black text on a transparent background.
+ * Canvas pixel size = placed size in mm × CANVAS_DPI / 25.4 (REQ-4.2, REQ-4.3).
+ * Returns null when no 2D context is available.
  */
-export function renderTextAsImage(text: string, fontSize: number): HTMLCanvasElement
+export function renderLineToCanvas(
+  text:  string,
+  style: TextStyle,
+): { canvas: HTMLCanvasElement; widthMm: number; heightMm: number; ascentMm: number } | null
 
 /**
- * Converts the canvas to a PNG data URL and places it in the PDF at (x, y)
- * via jsPDF.addImage.
+ * Draws one Text_Line at (x, y), where y is the text baseline in mm.
+ * - Encodable: doc.setFont('helvetica', ...), doc.setFontSize, doc.text with the given align (REQ-4.1).
+ * - Otherwise: renderLineToCanvas, then doc.addImage(canvas.toDataURL('image/png'), 'PNG', ...)
+ *   positioned so the image baseline equals y and the image honours style.align (REQ-4.2, REQ-4.4).
+ * - Canvas unavailable: replace each character above U+00FF with '?', draw with Helvetica,
+ *   console.warn, never throw (REQ-4.6).
  */
-export function addCanvasTextToPdf(
-  doc:    import('jspdf').jsPDF,
-  canvas: HTMLCanvasElement,
-  x:      number,
-  y:      number,
+export function drawTextLine(
+  doc:   import('jspdf').jsPDF,
+  text:  string,
+  x:     number,
+  y:     number,
+  style: TextStyle,
 ): void
 ```
 
-Detection flow in `generateBill`: for each text segment, call `needsCanvasFallback(segment)`. If `true` (and the Noto Sans VFS entry is absent), render via `renderTextAsImage` + `addCanvasTextToPdf`. Otherwise, use `doc.text()` with Noto Sans (REQ-4.3).
+**Canvas sizing**: font size in canvas pixels is `fontSizePt × CANVAS_DPI / 72`. Width comes from `ctx.measureText`; ascent and descent come from the font bounding box metrics (falling back to `0.8 × size` and `0.25 × size` when unavailable). The mm values returned are the canvas pixel sizes divided by `CANVAS_DPI / 25.4`, so the image is placed at its natural size with no scaling blur.
 
-**License obligation**: Noto Sans is licensed under SIL OFL 1.1. The license and font attribution MUST be recorded in `CREDITS.md` before shipping this feature (REQ-4.4, REQ-4.5, REQ-10.6).
+**Device fonts**: the canvas font stack is `system-ui, sans-serif`. The browser picks a glyph source per character, so Devanagari, Tamil, and the ₹ sign render with whatever the device provides, with no network request (REQ-10.4).
+
+**Consequences**: because `formatMinorUnits` returns the ₹ sign for INR, every INR amount takes the canvas path. Lines drawn as images are not selectable or searchable in the PDF, and each adds a small PNG (a few KB at 300 DPI) to the file. This is accepted in exchange for shipping no font.
+
+**Security**: the PNG data URL is passed only to `doc.addImage`. Text is drawn with `fillText`, never parsed as HTML. No `innerHTML`, `eval`, or `new Function` (REQ-10.1).
 
 ---
 
@@ -542,7 +549,7 @@ The `BillRow.data` column stores `billData` as a `Record<string, unknown>`. All 
 | `BillDataSchema.parse` fails (e.g. float in money field) | Re-throws `ZodError`; caught by `actions.ts` try/catch; `ctx.onError` surfaces message; no DB write (REQ-7.4, REQ-8.5). |
 | `insertBill` IndexedDB write fails | Re-throws Dexie error; caught by `actions.ts`; `ctx.onError` surfaces message; `incrementBillCounter` is NOT called (REQ-7.5, REQ-2.7). |
 | `generateBill` jsPDF error | Re-throws; caught by `actions.ts`; `ctx.onError` surfaces message; no bill stored (REQ-8.5). |
-| Noto Sans VFS entry missing at generation time | Detected by checking VFS before `setFont`; falls back to canvas rendering for non-Latin-1 segments (REQ-4.3). |
+| Canvas 2D context unavailable | `renderLineToCanvas` returns `null`; `drawTextLine` replaces each character above U+00FF with `?`, draws with Helvetica, and logs a warning; generation continues (REQ-4.6). |
 | `navigator.share` unavailable or throws `NotAllowedError` / `NotSupportedError` | Falls back to programmatic `<a download>` click (REQ-5.2). |
 | `action.template !== 'default'` | Logs warning; skips bill generation; no error thrown to caller (REQ-8.3, REQ-8.5). |
 | `sendReminder` called with `balanceDue <= 0` | Defensive no-op; no `wa.me` link opened (REQ-6.5). |
@@ -565,8 +572,12 @@ All error messages surfaced to the owner via `ctx.onError` are plain English. St
 - `getNextBillNumber` with counter 7 returns `${prefix}-0007`.
 - `incrementBillCounter` with counter 42 writes `'43'` to settings.
 - `formatMinorUnits(10050, 'INR')` returns a string containing `'100.50'` or the locale-formatted equivalent.
-- `needsCanvasFallback('hello')` returns `false`.
-- `needsCanvasFallback('नमस्ते')` returns `true`.
+- `canEncodeWithHelvetica('hello')` returns `true`.
+- `canEncodeWithHelvetica('नमस्ते')` and `canEncodeWithHelvetica('₹100')` return `false`.
+- `drawTextLine` with Latin-1 text calls `doc.text` and never calls `doc.addImage`.
+- `drawTextLine` with Devanagari text and a mocked canvas calls `doc.addImage` once and `doc.text` never.
+- `renderLineToCanvas` returns a canvas whose pixel width is at least `widthMm × 300 / 25.4`.
+- `drawTextLine` with no 2D context draws `?` in place of each character above U+00FF, logs a warning, and does not throw.
 - `canSendReminder` returns `false` when `balanceDue === 0`.
 - `shareBill` falls back to `<a download>` when `navigator.share` is `undefined`.
 - `storeBill` calls `insertBill` exactly once on success.
@@ -654,16 +665,14 @@ src/
     arithmetic.ts         ← computeLineTotal, computeGrossTotal, computeNetTotal, computeBalanceDue
     billNumber.ts         ← getOrCreateBillPrefix, getNextBillNumber, incrementBillCounter
     pdfGenerator.ts       ← generateBill, formatMinorUnits
+    textRender.ts         ← canEncodeWithHelvetica, renderLineToCanvas, drawTextLine
     billStore.ts          ← storeBill
     billShare.ts          ← shareBill
     reminder.ts           ← canSendReminder, sendReminder
     bills.test.ts         ← property tests (fast-check) + unit tests (Vitest)
-    fonts/
-      notoSans.ts         ← NOTO_SANS_BASE64 (SIL OFL 1.1 — recorded in CREDITS.md)
   engine/
     actions.ts            ← makePdf case replacement (existing file, modified)
   ui/
     BillListCard.tsx      ← lists stored bills for a stack; "Send reminder" button per bill
                             (shown only when canSendReminder returns true)
-CREDITS.md                ← Noto Sans SIL OFL 1.1 attribution added before shipping
 ```

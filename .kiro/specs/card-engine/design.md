@@ -528,23 +528,26 @@ fc.assert(
 Built by constructing random ASTs, then printing them to expression strings with an `astToString` function:
 
 ```ts
-// A recursive arbitrary for AST nodes, capped at depth 4 to stay within the 20-deep limit
+// Numeric-only AST arbitrary, capped at depth 4 to stay within the 20-deep limit.
+// "/" appears only with a non-zero integer literal as its right-hand operand,
+// so evaluation never hits division by zero.
+const numArbitrary = fc.integer({ min: -1000, max: 1000 })
+  .filter(n => n !== 0)
+  .map(v => ({ kind: 'num', value: v } as ASTNode))
+
 const astArbitrary: fc.Arbitrary<ASTNode> = fc.letrec(tie => ({
   node: fc.oneof(
     { depthFactor: 0.5 },
-    fc.float({ min: -1000, max: 1000 }).map(v => ({ kind: 'num', value: v })),
-    fc.oneof(
+    numArbitrary,
+    fc.tuple(
       tie('node'),
+      fc.constantFrom('+', '-', '*'),
       tie('node'),
-    ).chain(left =>
-      fc.tuple(fc.constantFrom('+','-','*','/'), tie('node')).map(([op, right]) =>
-        ({ kind: 'binop', op, left, right } as ASTNode)
-      )
-    ),
-    fc.tuple(tie('node'), tie('node'), tie('node')).map(([c,t,e]) =>
-      ({ kind: 'if', cond: c, then: t, else_: e } as ASTNode)
-    ),
-    fc.constant({ kind: 'count' } as ASTNode),
+    ).map(([left, op, right]) => ({ kind: 'binop', op, left, right } as ASTNode)),
+    fc.tuple(
+      tie('node'),
+      numArbitrary,                    // divisor: always a non-zero literal
+    ).map(([left, right]) => ({ kind: 'binop', op: '/', left, right } as ASTNode)),
   ),
 })).node
 

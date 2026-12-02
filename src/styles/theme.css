@@ -28,3 +28,15 @@
   cursor: pointer;
 }
 .retro-btn:active { background: #000; color: #fff; }
+
+/* Card transition: left-to-right wipe, 150-250 ms (REQ-RND-009) */
+@keyframes card-wipe {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+.card-wipe {
+  animation: card-wipe 200ms steps(8, end) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .card-wipe { animation-duration: 0ms !important; }
+}
