@@ -1,0 +1,201 @@
+{
+  "pbtResults": {
+    "9.2 Write property test for balance due arithmetic": {
+      "status": "passed",
+      "lastRunTimestamp": 1796215304031
+    },
+    "9.1 Write property test for net total arithmetic": {
+      "status": "passed",
+      "lastRunTimestamp": 1796215329243
+    }
+  },
+  "executionHistory": {
+    "1. Implement bill types and arithmetic": [
+      {
+        "executionId": "c79a455b-2954-4bf0-a284-819f6f0ac3b0",
+        "chatSessionId": "sess_8c13205e-69c8-46df-bac4-03b4dc1cd3be",
+        "timestamp": 1796214206803
+      },
+      {
+        "executionId": "c79a455b-2954-4bf0-a284-819f6f0ac3b0",
+        "chatSessionId": "sess_8c13205e-69c8-46df-bac4-03b4dc1cd3be",
+        "timestamp": 1796214253251
+      }
+    ],
+    "2. Implement bill number management": [
+      {
+        "executionId": "5dd763ac-149a-4144-a0bc-6122f90382fb",
+        "chatSessionId": "sess_81d9b78e-cae3-4ebd-bc6d-2f79449dbbb7",
+        "timestamp": 1796214435945
+      },
+      {
+        "executionId": "5dd763ac-149a-4144-a0bc-6122f90382fb",
+        "chatSessionId": "sess_81d9b78e-cae3-4ebd-bc6d-2f79449dbbb7",
+        "timestamp": 1796214498619
+      }
+    ],
+    "3. Implement text rendering helpers": [
+      {
+        "executionId": "0efb1dd6-bc2c-4b07-ac74-770de5377f6a",
+        "chatSessionId": "sess_bf4bbbb2-001e-426e-82a1-2fce0dcc2d9c",
+        "timestamp": 1796214517236
+      },
+      {
+        "executionId": "0efb1dd6-bc2c-4b07-ac74-770de5377f6a",
+        "chatSessionId": "sess_bf4bbbb2-001e-426e-82a1-2fce0dcc2d9c",
+        "timestamp": 1796214575401
+      }
+    ],
+    "4. Implement PDF generator": [
+      {
+        "executionId": "edb268ef-9c8a-48d6-96de-fc6b470116ac",
+        "chatSessionId": "sess_53b32471-0d21-41ab-a072-ca874fe04da7",
+        "timestamp": 1796214644211
+      },
+      {
+        "executionId": "edb268ef-9c8a-48d6-96de-fc6b470116ac",
+        "chatSessionId": "sess_53b32471-0d21-41ab-a072-ca874fe04da7",
+        "timestamp": 1796214706744
+      }
+    ],
+    "4.1 Implement `generateBill(billData: BillData): Promise<Blob>` with `new jsPDF({ unit: 'mm', format: 'a4' })` and return `jsPDF.output('blob')`; draw every text line through `drawTextLine` from Task 3 (Helvetica for Latin-1, canvas image otherwise) and never call `doc.text` directly per DS-PDF and DS-TEXT.": [
+      {
+        "executionId": "33a1c8ec-c3da-4887-8f8f-b27ebd001549",
+        "chatSessionId": "sess_272ff583-4745-4db7-a97d-5cdc942121c2",
+        "timestamp": 1796214741804
+      },
+      {
+        "executionId": "33a1c8ec-c3da-4887-8f8f-b27ebd001549",
+        "chatSessionId": "sess_272ff583-4745-4db7-a97d-5cdc942121c2",
+        "timestamp": 1796214783783
+      }
+    ],
+    "4.2 Implement `formatMinorUnits(amount, currency)` per DS-PDF for display formatting.": [
+      {
+        "executionId": "d2516a3a-5fe6-4762-8edb-11a6b1ef6697",
+        "chatSessionId": "sess_d6b45bd5-e17e-40ea-8617-0946ba74c093",
+        "timestamp": 1796214839228
+      },
+      {
+        "executionId": "d2516a3a-5fe6-4762-8edb-11a6b1ef6697",
+        "chatSessionId": "sess_d6b45bd5-e17e-40ea-8617-0946ba74c093",
+        "timestamp": 1796214868086
+      }
+    ],
+    "5. Implement bill storage": [
+      {
+        "executionId": "1d122c59-d768-4c49-b262-b1e24d8448e2",
+        "chatSessionId": "sess_302f0620-6aa8-4cbf-afb9-cab73dd40e96",
+        "timestamp": 1796214920630
+      },
+      {
+        "executionId": "1d122c59-d768-4c49-b262-b1e24d8448e2",
+        "chatSessionId": "sess_302f0620-6aa8-4cbf-afb9-cab73dd40e96",
+        "timestamp": 1796214973493
+      }
+    ],
+    "6. Implement bill sharing and reminder": [
+      {
+        "executionId": "2413478f-72c6-4e7c-b0f8-411f50e20ada",
+        "chatSessionId": "sess_56966ff3-b928-4ff8-8974-c8782d92a4b2",
+        "timestamp": 1796214991014
+      },
+      {
+        "executionId": "2413478f-72c6-4e7c-b0f8-411f50e20ada",
+        "chatSessionId": "sess_56966ff3-b928-4ff8-8974-c8782d92a4b2",
+        "timestamp": 1796215066941
+      }
+    ],
+    "6.1 Implement `shareBill(blob, billData, settings)` per DS-SHARE: filename `` `bill-${billData.billNumber}.pdf` ``; try `navigator.share`; fall back to programmatic `<a download>` on `NotAllowedError`, `NotSupportedError`, or when `navigator.share` is `undefined`; compose wa.me summary with shop name, bill number, net total, and balance due; call `openWaMe` — never auto-send.": [
+      {
+        "executionId": "2413478f-72c6-4e7c-b0f8-411f50e20ada",
+        "chatSessionId": "sess_56966ff3-b928-4ff8-8974-c8782d92a4b2",
+        "timestamp": 1796214996516
+      },
+      {
+        "executionId": "2413478f-72c6-4e7c-b0f8-411f50e20ada",
+        "chatSessionId": "sess_56966ff3-b928-4ff8-8974-c8782d92a4b2",
+        "timestamp": 1796215065628
+      }
+    ],
+    "6.2 Implement `canSendReminder(billData): boolean` (returns `true` iff `balanceDue > 0`) and `sendReminder(billData, settings)` per DS-REMIND: compose reminder message, call `openWaMe`; defensive no-op when `balanceDue <= 0`; never auto-send.": [
+      {
+        "executionId": "2413478f-72c6-4e7c-b0f8-411f50e20ada",
+        "chatSessionId": "sess_56966ff3-b928-4ff8-8974-c8782d92a4b2",
+        "timestamp": 1796214996725
+      },
+      {
+        "executionId": "2413478f-72c6-4e7c-b0f8-411f50e20ada",
+        "chatSessionId": "sess_56966ff3-b928-4ff8-8974-c8782d92a4b2",
+        "timestamp": 1796215066910
+      }
+    ],
+    "7. Wire makePdf action in actions.ts": [
+      {
+        "executionId": "4bf5e161-f790-456f-993a-820a16abc737",
+        "chatSessionId": "sess_d02c2797-c760-422e-bf62-f44ce6efda7c",
+        "timestamp": 1796215081528
+      },
+      {
+        "executionId": "4bf5e161-f790-456f-993a-820a16abc737",
+        "chatSessionId": "sess_d02c2797-c760-422e-bf62-f44ce6efda7c",
+        "timestamp": 1796215161369
+      }
+    ],
+    "8. Checkpoint — Ensure all tests pass": [
+      {
+        "executionId": "244ac219-c14e-4ba8-9012-3127e5aaa142",
+        "chatSessionId": "sess_f42a2042-e6fc-4cf1-b3ee-7c98a42c0fbd",
+        "timestamp": 1796215193459
+      },
+      {
+        "executionId": "244ac219-c14e-4ba8-9012-3127e5aaa142",
+        "chatSessionId": "sess_f42a2042-e6fc-4cf1-b3ee-7c98a42c0fbd",
+        "timestamp": 1796215230276
+      }
+    ],
+    "9.1 Write property test for net total arithmetic": [
+      {
+        "executionId": "b0541880-cf94-4caf-a7a3-3e27662421c2",
+        "chatSessionId": "sess_38f1ce01-f9bb-4908-bb7a-d43387b286ba",
+        "timestamp": 1796215262526
+      },
+      {
+        "executionId": "b0541880-cf94-4caf-a7a3-3e27662421c2",
+        "chatSessionId": "sess_38f1ce01-f9bb-4908-bb7a-d43387b286ba",
+        "timestamp": 1796215342836
+      }
+    ],
+    "9.2 Write property test for balance due arithmetic": [
+      {
+        "executionId": "b0541880-cf94-4caf-a7a3-3e27662421c2",
+        "chatSessionId": "sess_38f1ce01-f9bb-4908-bb7a-d43387b286ba",
+        "timestamp": 1796215262560
+      },
+      {
+        "executionId": "b0541880-cf94-4caf-a7a3-3e27662421c2",
+        "chatSessionId": "sess_38f1ce01-f9bb-4908-bb7a-d43387b286ba",
+        "timestamp": 1796215343101
+      }
+    ],
+    "9. Write property tests": [
+      {
+        "executionId": "b0541880-cf94-4caf-a7a3-3e27662421c2",
+        "chatSessionId": "sess_38f1ce01-f9bb-4908-bb7a-d43387b286ba",
+        "timestamp": 1796215342874
+      }
+    ],
+    "10. Final checkpoint — Ensure all tests pass": [
+      {
+        "executionId": "daa3f203-77de-4a82-9091-c263c602d076",
+        "chatSessionId": "sess_3600328d-359b-4e6f-b0fe-b6be793a87ee",
+        "timestamp": 1796215366262
+      },
+      {
+        "executionId": "daa3f203-77de-4a82-9091-c263c602d076",
+        "chatSessionId": "sess_3600328d-359b-4e6f-b0fe-b6be793a87ee",
+        "timestamp": 1796215399417
+      }
+    ]
+  }
+}
