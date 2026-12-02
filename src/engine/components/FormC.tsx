@@ -1,6 +1,12 @@
 import type { Component } from '../../schema/stack'
 import type { ComponentProps } from '../CardRenderer'
  import { ComponentSwitch } from '../CardRenderer'
+/** customerName -> Customer Name */
+function humanize(key: string): string {
+  const spaced = key.replace(/([a-z0-9])([A-Z])/g, '$1 $2').replace(/[_-]+/g, ' ')
+  return spaced.charAt(0).toUpperCase() + spaced.slice(1)
+}
+
 export function FormC({
   component,
   stack,
@@ -14,7 +20,7 @@ export function FormC({
     >
       {component.fields.map((name) => {
         const def = defs.find((f) => f.name === name)
-        const label = def?.label ?? name
+        const label = def?.label ?? humanize(name)
         let inner: Component | null = null
         switch (def?.type) {
           case 'number':

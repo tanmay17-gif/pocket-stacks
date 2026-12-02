@@ -1,6 +1,8 @@
 import type { Component } from '../../schema/stack'
 import type { ComponentProps } from '../CardRenderer'
- import { runActions } from '../actions'
+import { runActions } from '../actions'
+import { useRuntime } from '../runtime'
+
 export function ButtonC({
   component,
   stack,
@@ -8,6 +10,7 @@ export function ButtonC({
   record,
   setRecord,
 }: ComponentProps<Extract<Component, { type: 'button' }>>) {
+  const runtime = useRuntime()
   return (
     <button
       type="button"
@@ -19,6 +22,12 @@ export function ButtonC({
           navigation,
           record: record ?? {},
           setRecord: setRecord ?? (() => {}),
+          db: runtime?.db,
+          stackId: runtime?.stackId,
+          toast: runtime?.toast,
+        }).then(() => {
+          // A saved form starts blank again.
+          if (component.actions.some((a) => a.type === 'save')) setRecord?.({})
         })
       }
     >

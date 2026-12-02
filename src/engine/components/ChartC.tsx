@@ -1,5 +1,6 @@
 import type { Component } from '../../schema/stack'
 import type { ComponentProps } from '../CardRenderer'
+import { useRows } from '../runtime'
 
 export function ChartC({
   component,
@@ -7,7 +8,8 @@ export function ChartC({
 }: ComponentProps<Extract<Component, { type: 'chart' }>>) {
   const W = 300
   const H = 150
-  const ys = (records ?? []).map((r) => {
+  const rows = useRows(component.from, records)
+  const ys = rows.map((r) => {
     const n = Number(r[component.y])
     return Number.isFinite(n) ? n : 0
   })

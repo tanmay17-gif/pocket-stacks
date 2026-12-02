@@ -291,7 +291,7 @@ export function ChatEditor({ stackId, db, onCreated, onEdited }: ChatEditorProps
       <div
         role="log"
         aria-live="polite"
-        style={{ height: '40vh', overflowY: 'auto', padding: 12 }}
+        style={{ maxHeight: '30vh', overflowY: 'auto', padding: messages.length > 0 || isLoading ? 12 : 0 }}
       >
         {messages.map((m) => (
           <ChatMessage key={m.id} message={m} />

@@ -17,6 +17,8 @@ import { ChartC } from './components/ChartC'
 import { TimerC } from './components/TimerC'
 import { QrC } from './components/QrC'
 import { FormC } from './components/FormC'
+import { ComponentWrapper } from '../ui/BuildMode'
+import { useRuntime } from './runtime'
 
 export type Row = Record<string, unknown>
 
@@ -108,6 +110,7 @@ export function CardRenderer({
   setRecords: _setRecords,
 }: CardRendererProps) {
   const [draft, setDraft] = useState<Row>({})
+  const runtime = useRuntime()
 
   return (
     <div
@@ -140,17 +143,29 @@ export function CardRenderer({
           {card.title}
         </h2>
       </div>
-      {card.components.map((component, i) => (
-        <ComponentSwitch
-          key={i}
-          component={component}
-          stack={stack}
-          navigation={navigation}
-          records={records}
-          record={draft}
-          setRecord={setDraft}
-        />
-      ))}
+      {card.components.map((component, i) => {
+        const node = (
+          <ComponentSwitch
+            component={component}
+            stack={stack}
+            navigation={navigation}
+            records={records}
+            record={draft}
+            setRecord={setDraft}
+          />
+        )
+        return runtime?.buildMode && runtime.onEditComponent ? (
+          <ComponentWrapper
+            key={i}
+            component={component}
+            onEdit={() => runtime.onEditComponent?.(component)}
+          >
+            {node}
+          </ComponentWrapper>
+        ) : (
+          <div key={i}>{node}</div>
+        )
+      })}
     </div>
   )
 }
