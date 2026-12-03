@@ -1,11 +1,12 @@
 ---
 inclusion: fileMatch
-fileMatchPattern: ["src/ui/**", "src/landing/**", "src/engine/components/**", "src/styles/**", "src/bills/**", "src/storefront/theme/themes.ts"]
+fileMatchPattern: ["src/ui/**", "src/engine/components/**", "src/styles/**", "src/landing/**", "src/bills/**", "src/storefront/theme/themes.ts"]
 ---
 
 # Retro style guide
 ## Scope
-- This guide covers the Classic theme (`classic` in `src/storefront/theme/themes.ts`) and the builder's own identity: app shell, landing page, SHOP editor, sheets, bottom bar and More menu.
+- This guide covers the Classic theme (`classic` in `src/storefront/theme/themes.ts`) and the builder's own identity: app shell, Home screen, SHOP editor, sheets, bottom bar and More menu.
+- The Landing_Page (`src/landing/page/`) is not in this scope. It is full colour and uses the Pixel_Font only for the logo and small accents (at most 24 px). Its palette and rules are in the landing page spec (`.kiro/specs/landing-alerts-remix/`).
 - The other storefront themes (Modern Clean, Warm Café, Bold Street, Dark Pro) are not bound by the retro palette. Their rules are in `storefront-themes.md`.
 - Builder screens keep this style even when they preview another theme. The preview applies its theme variables to the preview container only.
 

@@ -19,10 +19,11 @@
  * Version 2 adds the optional `storefront`. Migrating 1 to 2 only stamps the
  * new schemaVersion; existing data is untouched and no storefront is added.
  * Version 3 rewrites a legacy storefront.themeId to its canonical id.
+ * Version 4 allows a forkedFrom chain and storefront.copyPermission; it only stamps the version.
  */
 import { LEGACY_THEME_MAP } from '../storefront/theme/themeIds'
 
-export const CURRENT_SCHEMA_VERSION = 3
+export const CURRENT_SCHEMA_VERSION = 4
 
 /** v1 to v2: the optional `storefront` field is introduced; nothing else changes. */
 export function migrateStorefrontAdd(raw: unknown): unknown {
@@ -42,10 +43,17 @@ export function migrateThemeIdToCanonical(raw: unknown): unknown {
   return { ...obj, schemaVersion: 3, storefront: { ...sf, themeId: mapped } }
 }
 
+/** v3 to v4: forkedFrom may chain and storefront.copyPermission is introduced; no other field changes. */
+export function migrateForkChainAndCopyPermission(raw: unknown): unknown {
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return raw
+  return { ...(raw as Record<string, unknown>), schemaVersion: 4 }
+}
+
 /** Keyed by from-version: MIGRATIONS[n] rewrites version n into n + 1. */
 const MIGRATIONS: Record<number, (raw: unknown) => unknown> = {
   1: migrateStorefrontAdd,
   2: migrateThemeIdToCanonical,
+  3: migrateForkChainAndCopyPermission,
 }
 
 export function migrate(raw: unknown, fromVersion: number): unknown {

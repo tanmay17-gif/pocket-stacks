@@ -1,14 +1,16 @@
 import { useState } from 'react'
-import { stripImageIds } from '../photos/stripPhotos'
 import type { PocketStacksDB, StackRow } from '../data/db'
-import { saveStack } from '../data/repositories/stacksRepo'
+import { saveCopy } from '../copy/makeItMine'
 import type { Stack } from '../schema/stack'
+import { CopyScopeList } from './CopyLinkScreen'
 
 export interface SharePreviewCardProps {
   stack: Stack
   db: PocketStacksDB
-  /** Called after the forked stack has been saved. */
-  onAdd: () => void
+  /** Called after "Add to my apps" has saved the copy. */
+  onAdd: (row: StackRow) => void
+  /** Called after "Make it mine" has saved the copy. The caller opens it and says it is private. */
+  onCopied?: (row: StackRow) => void
   onDismiss: () => void
 }
 
@@ -17,32 +19,24 @@ export function SharePreviewCard({
   stack,
   db,
   onAdd,
+  onCopied,
   onDismiss,
 }: SharePreviewCardProps) {
+  const [confirming, setConfirming] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const collectionNames = Object.keys(stack.collections)
 
-  const handleAdd = async (): Promise<void> => {
+  // "Add to my apps" and "Make it mine" share this one path (Requirement 13.1). Validation runs
+  // before any write, so a failure saves nothing (Requirement 13.14).
+  const makeCopy = async (done: (row: StackRow) => void): Promise<void> => {
     if (busy) return
     setBusy(true)
     setError(null)
     try {
-      // Structure only: no record rows are copied (REQ-5.3).
-      const enriched: Stack = {
-        ...stripImageIds(structuredClone(stack)),
-        forkedFrom: { name: stack.name, version: stack.version },
-      }
-      const row: StackRow = {
-        id: crypto.randomUUID(),
-        name: enriched.name,
-        stack: enriched,
-        createdAt: new Date().toISOString(),
-      }
-      await saveStack(db, row)
-      onAdd()
+      done(await saveCopy(db, stack))
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not add this app')
+      setError(e instanceof Error && e.name !== 'ZodError' ? e.message : 'Could not add this app')
       setBusy(false)
     }
   }
@@ -68,6 +62,7 @@ export function SharePreviewCard({
           <li key={name}>{name}</li>
         ))}
       </ul>
+      {confirming && <CopyScopeList />}
       {error !== null && (
         <p role="alert" style={{ fontSize: '1rem', margin: '0 0 8px' }}>
           {error}
@@ -78,7 +73,7 @@ export function SharePreviewCard({
           type="button"
           className="retro-btn"
           disabled={busy}
-          onClick={() => void handleAdd()}
+          onClick={() => void makeCopy(onAdd)}
           style={{
             border: '2px solid #000',
             borderRadius: 6,
@@ -87,6 +82,22 @@ export function SharePreviewCard({
           }}
         >
           Add to my apps
+        </button>
+        <button
+          type="button"
+          className="retro-btn"
+          disabled={busy}
+          onClick={() =>
+            confirming ? void makeCopy(onCopied ?? onAdd) : setConfirming(true)
+          }
+          style={{
+            border: '2px solid #000',
+            borderRadius: 6,
+            minHeight: 44,
+            fontFamily: 'var(--font-pixel)',
+          }}
+        >
+          {confirming ? 'Make my copy' : 'Make it mine'}
         </button>
         <button
           type="button"

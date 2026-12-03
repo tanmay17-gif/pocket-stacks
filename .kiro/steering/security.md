@@ -27,4 +27,9 @@ inclusion: always
 - Photo writes are rate limited per client IP and per shop. Restoring a backup validates each image row (size, magic bytes against MIME type) and rejects the file if one fails.
 - The public customer page has no editing controls. It only views products and places orders.
 - The theme id is untrusted data. It is only a key into the static theme registry and never goes into a CSS string, class name, selector or URL.
+- Order alerts: notifications, toasts, the title and logs never carry a customer name, phone, address or note. A system notification holds only the shop name and the item count, and uses the order id as its `tag`. Ask for notification permission only in response to the owner's tap on its switch. Register no push subscription and send nothing to a push service.
+- Alert settings and the alert ledger stay on the device.
+- WhatsApp_Handoff: the link is `https://wa.me/<digits>?text=<encoded text>` to the published shop number. The text never holds an owner token, a tracking secret, an internal id or a slug. The customer taps Send. The app never sends the message.
+- Make_It_Mine: a copy holds structure and products only. Copy_Permission is off by default, including for shops published before it existed, and the server returns no copy payload while it is off. A copy never carries records, orders, bills, the owner token, the slug, the publication, the shop number, phone numbers, image ids or photos. `storefront.whatsapp` is empty in a copy.
+- Family line text is rendered as plain text and holds no slug, token, link or contact detail.
 - Never add `.kiro/` or any of its sub-folders to `.gitignore`.

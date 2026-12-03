@@ -43,7 +43,7 @@ describe('Dexie v2 -> v3 upgrade (REQ-10.2)', () => {
 
     const db = new PocketStacksDB(name)
     await db.open()
-    expect(db.verno).toBe(3)
+    expect(db.verno).toBe(5)
     expect(await db.settings.get('k')).toEqual({ key: 'k', value: 'v' })
     expect((await db.stacks.get('s1'))?.name).toBe('One')
     expect((await db.publications.get('s1'))?.slug).toBe('x')

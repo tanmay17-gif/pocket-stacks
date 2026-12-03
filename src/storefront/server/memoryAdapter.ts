@@ -57,6 +57,17 @@ export class MemoryAdapter implements OrderStoreAdapter {
     return out.sort((a, b) => a.createdAt.localeCompare(b.createdAt))
   }
 
+  private changedAt = new Map<string, string>()
+
+  async getOrdersChangedAt(slug: string): Promise<string | undefined> {
+    return this.changedAt.get(slug)
+  }
+
+  async touchOrdersChangedAt(slug: string, at: string): Promise<void> {
+    const cur = this.changedAt.get(slug)
+    if (cur === undefined || at > cur) this.changedAt.set(slug, at)
+  }
+
   async conditionalUpdateStatus(
     slug: string,
     orderId: string,

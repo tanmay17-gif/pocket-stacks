@@ -1,0 +1,442 @@
+{
+  "pbtResults": {
+    "1.2 Write property test for the family chain round trip": {
+      "status": "passed",
+      "lastRunTimestamp": 1796285170003
+    },
+    "3.2 Write property test for Rewind exact restore and round trip": {
+      "status": "passed",
+      "lastRunTimestamp": 1796286531590
+    },
+    "4.2 Write property test for one order, one alert": {
+      "status": "passed",
+      "lastRunTimestamp": 1796287186936
+    },
+    "6.2 Write property test for no secret ids in the WhatsApp text": {
+      "status": "passed",
+      "lastRunTimestamp": 1796290296299
+    },
+    "7.3 Write property test for theme showcase content invariance": {
+      "status": "passed",
+      "lastRunTimestamp": 1796290941260
+    },
+    "2.2 Write property test for copies never containing private data": {
+      "status": "passed",
+      "lastRunTimestamp": 1796314653098
+    }
+  },
+  "executionHistory": {
+    "1.1 Extend the Stack schema, add the migration and the `alertLedger` table": [
+      {
+        "executionId": "ae0b7d03-0388-429a-b6d6-c71d3ec437c0",
+        "chatSessionId": "sess_818e9f75-8a8b-4c5a-b3ad-5ba1a2e59175",
+        "timestamp": 1796284988403
+      },
+      {
+        "executionId": "ae0b7d03-0388-429a-b6d6-c71d3ec437c0",
+        "chatSessionId": "sess_818e9f75-8a8b-4c5a-b3ad-5ba1a2e59175",
+        "timestamp": 1796285080154
+      }
+    ],
+    "1.2 Write property test for the family chain round trip": [
+      {
+        "executionId": "ae0b7d03-0388-429a-b6d6-c71d3ec437c0",
+        "chatSessionId": "sess_818e9f75-8a8b-4c5a-b3ad-5ba1a2e59175",
+        "timestamp": 1796285080406
+      },
+      {
+        "executionId": "ae0b7d03-0388-429a-b6d6-c71d3ec437c0",
+        "chatSessionId": "sess_818e9f75-8a8b-4c5a-b3ad-5ba1a2e59175",
+        "timestamp": 1796285191602
+      }
+    ],
+    "1. Schema, migration and Alert_Ledger table": [
+      {
+        "executionId": "ae0b7d03-0388-429a-b6d6-c71d3ec437c0",
+        "chatSessionId": "sess_818e9f75-8a8b-4c5a-b3ad-5ba1a2e59175",
+        "timestamp": 1796285191635
+      }
+    ],
+    "3.1 Extract `buildVersionSnapshot` from `restoreToVersion`": [
+      {
+        "executionId": "70696e6f-73ff-495a-8073-e0e7c5dc654f",
+        "chatSessionId": "sess_790d5a8e-046a-4526-bcdf-ddbf4dd63ccb",
+        "timestamp": 1796286320045
+      },
+      {
+        "executionId": "70696e6f-73ff-495a-8073-e0e7c5dc654f",
+        "chatSessionId": "sess_790d5a8e-046a-4526-bcdf-ddbf4dd63ccb",
+        "timestamp": 1796286419629
+      }
+    ],
+    "3.2 Write property test for Rewind exact restore and round trip": [
+      {
+        "executionId": "70696e6f-73ff-495a-8073-e0e7c5dc654f",
+        "chatSessionId": "sess_790d5a8e-046a-4526-bcdf-ddbf4dd63ccb",
+        "timestamp": 1796286432671
+      },
+      {
+        "executionId": "70696e6f-73ff-495a-8073-e0e7c5dc654f",
+        "chatSessionId": "sess_790d5a8e-046a-4526-bcdf-ddbf4dd63ccb",
+        "timestamp": 1796286620257
+      }
+    ],
+    "3.3 Build the Rewind_Slider in the version history sheet": [
+      {
+        "executionId": "70696e6f-73ff-495a-8073-e0e7c5dc654f",
+        "chatSessionId": "sess_790d5a8e-046a-4526-bcdf-ddbf4dd63ccb",
+        "timestamp": 1796286432718
+      },
+      {
+        "executionId": "70696e6f-73ff-495a-8073-e0e7c5dc654f",
+        "chatSessionId": "sess_790d5a8e-046a-4526-bcdf-ddbf4dd63ccb",
+        "timestamp": 1796286620883
+      }
+    ],
+    "3.4 Write unit and render tests for Rewind": [
+      {
+        "executionId": "70696e6f-73ff-495a-8073-e0e7c5dc654f",
+        "chatSessionId": "sess_790d5a8e-046a-4526-bcdf-ddbf4dd63ccb",
+        "timestamp": 1796286625502
+      },
+      {
+        "executionId": "70696e6f-73ff-495a-8073-e0e7c5dc654f",
+        "chatSessionId": "sess_790d5a8e-046a-4526-bcdf-ddbf4dd63ccb",
+        "timestamp": 1796286747967
+      }
+    ],
+    "3. Rewind slider over version history": [
+      {
+        "executionId": "70696e6f-73ff-495a-8073-e0e7c5dc654f",
+        "chatSessionId": "sess_790d5a8e-046a-4526-bcdf-ddbf4dd63ccb",
+        "timestamp": 1796286748007
+      }
+    ],
+    "4.1 Implement the pure alert reducer and ledger writes": [
+      {
+        "executionId": "043a7940-3d88-4808-9c4c-555313e10975",
+        "chatSessionId": "sess_b8627451-e0cd-4ac6-bc14-3b902e8cc82b",
+        "timestamp": 1796286876203
+      },
+      {
+        "executionId": "043a7940-3d88-4808-9c4c-555313e10975",
+        "chatSessionId": "sess_b8627451-e0cd-4ac6-bc14-3b902e8cc82b",
+        "timestamp": 1796287102825
+      }
+    ],
+    "4.2 Write property test for one order, one alert": [
+      {
+        "executionId": "043a7940-3d88-4808-9c4c-555313e10975",
+        "chatSessionId": "sess_b8627451-e0cd-4ac6-bc14-3b902e8cc82b",
+        "timestamp": 1796287103180
+      },
+      {
+        "executionId": "043a7940-3d88-4808-9c4c-555313e10975",
+        "chatSessionId": "sess_b8627451-e0cd-4ac6-bc14-3b902e8cc82b",
+        "timestamp": 1796287204940
+      }
+    ],
+    "4.3 Implement multi-shop polling with leader election": [
+      {
+        "executionId": "043a7940-3d88-4808-9c4c-555313e10975",
+        "chatSessionId": "sess_b8627451-e0cd-4ac6-bc14-3b902e8cc82b",
+        "timestamp": 1796287205149
+      },
+      {
+        "executionId": "043a7940-3d88-4808-9c4c-555313e10975",
+        "chatSessionId": "sess_b8627451-e0cd-4ac6-bc14-3b902e8cc82b",
+        "timestamp": 1796289345552
+      }
+    ],
+    "4.4 Write unit tests for polling": [
+      {
+        "executionId": "043a7940-3d88-4808-9c4c-555313e10975",
+        "chatSessionId": "sess_b8627451-e0cd-4ac6-bc14-3b902e8cc82b",
+        "timestamp": 1796289346129
+      },
+      {
+        "executionId": "043a7940-3d88-4808-9c4c-555313e10975",
+        "chatSessionId": "sess_b8627451-e0cd-4ac6-bc14-3b902e8cc82b",
+        "timestamp": 1796289587396
+      }
+    ],
+    "4. Alert_Center core and multi-shop polling": [
+      {
+        "executionId": "043a7940-3d88-4808-9c4c-555313e10975",
+        "chatSessionId": "sess_b8627451-e0cd-4ac6-bc14-3b902e8cc82b",
+        "timestamp": 1796289587425
+      }
+    ],
+    "5.1 Implement alert channels, the settings panel and the badge": [
+      {
+        "executionId": "85579d78-398a-4dc7-b9e9-e712d81b4312",
+        "chatSessionId": "sess_5c386312-e523-4bcc-84a6-9d864861d5cc",
+        "timestamp": 1796289611327
+      },
+      {
+        "executionId": "85579d78-398a-4dc7-b9e9-e712d81b4312",
+        "chatSessionId": "sess_5c386312-e523-4bcc-84a6-9d864861d5cc",
+        "timestamp": 1796289903617
+      }
+    ],
+    "5.2 Write unit and render tests for alerts": [
+      {
+        "executionId": "85579d78-398a-4dc7-b9e9-e712d81b4312",
+        "chatSessionId": "sess_5c386312-e523-4bcc-84a6-9d864861d5cc",
+        "timestamp": 1796289903664
+      },
+      {
+        "executionId": "85579d78-398a-4dc7-b9e9-e712d81b4312",
+        "chatSessionId": "sess_5c386312-e523-4bcc-84a6-9d864861d5cc",
+        "timestamp": 1796290085182
+      }
+    ],
+    "5. Alert channels, settings and badge UI": [
+      {
+        "executionId": "85579d78-398a-4dc7-b9e9-e712d81b4312",
+        "chatSessionId": "sess_5c386312-e523-4bcc-84a6-9d864861d5cc",
+        "timestamp": 1796290085208
+      }
+    ],
+    "6.1 Implement `buildOrderSummaryText` and the handoff link": [
+      {
+        "executionId": "861e3239-dc1a-443c-95d0-1d82da61079f",
+        "chatSessionId": "sess_f5e8f13d-099c-4fe7-981e-819e7400c5d1",
+        "timestamp": 1796290105965
+      },
+      {
+        "executionId": "861e3239-dc1a-443c-95d0-1d82da61079f",
+        "chatSessionId": "sess_f5e8f13d-099c-4fe7-981e-819e7400c5d1",
+        "timestamp": 1796290262737
+      }
+    ],
+    "6.2 Write property test for no secret ids in the WhatsApp text": [
+      {
+        "executionId": "861e3239-dc1a-443c-95d0-1d82da61079f",
+        "chatSessionId": "sess_f5e8f13d-099c-4fe7-981e-819e7400c5d1",
+        "timestamp": 1796290263035
+      },
+      {
+        "executionId": "861e3239-dc1a-443c-95d0-1d82da61079f",
+        "chatSessionId": "sess_f5e8f13d-099c-4fe7-981e-819e7400c5d1",
+        "timestamp": 1796290346198
+      }
+    ],
+    "6.3 Write unit and render tests for the handoff": [
+      {
+        "executionId": "861e3239-dc1a-443c-95d0-1d82da61079f",
+        "chatSessionId": "sess_f5e8f13d-099c-4fe7-981e-819e7400c5d1",
+        "timestamp": 1796290263584
+      },
+      {
+        "executionId": "861e3239-dc1a-443c-95d0-1d82da61079f",
+        "chatSessionId": "sess_f5e8f13d-099c-4fe7-981e-819e7400c5d1",
+        "timestamp": 1796290376232
+      }
+    ],
+    "6. WhatsApp handoff on the order confirmation": [
+      {
+        "executionId": "861e3239-dc1a-443c-95d0-1d82da61079f",
+        "chatSessionId": "sess_f5e8f13d-099c-4fe7-981e-819e7400c5d1",
+        "timestamp": 1796290376261
+      }
+    ],
+    "7.1 Build the landing page shell, header, hero and content sections": [
+      {
+        "executionId": "e1e68c10-41e4-4d89-be78-658002d075f3",
+        "chatSessionId": "sess_bd3c5d26-ccff-44a2-a750-9ca377e1a23b",
+        "timestamp": 1796290394508
+      },
+      {
+        "executionId": "e1e68c10-41e4-4d89-be78-658002d075f3",
+        "chatSessionId": "sess_bd3c5d26-ccff-44a2-a750-9ca377e1a23b",
+        "timestamp": 1796290642058
+      }
+    ],
+    "7.2 Build the phone mockup and the theme showcase": [
+      {
+        "executionId": "e1e68c10-41e4-4d89-be78-658002d075f3",
+        "chatSessionId": "sess_bd3c5d26-ccff-44a2-a750-9ca377e1a23b",
+        "timestamp": 1796290642100
+      },
+      {
+        "executionId": "e1e68c10-41e4-4d89-be78-658002d075f3",
+        "chatSessionId": "sess_bd3c5d26-ccff-44a2-a750-9ca377e1a23b",
+        "timestamp": 1796290875650
+      }
+    ],
+    "7.3 Write property test for theme showcase content invariance": [
+      {
+        "executionId": "e1e68c10-41e4-4d89-be78-658002d075f3",
+        "chatSessionId": "sess_bd3c5d26-ccff-44a2-a750-9ca377e1a23b",
+        "timestamp": 1796290881349
+      },
+      {
+        "executionId": "e1e68c10-41e4-4d89-be78-658002d075f3",
+        "chatSessionId": "sess_bd3c5d26-ccff-44a2-a750-9ca377e1a23b",
+        "timestamp": 1796291153014
+      }
+    ],
+    "7.4 Write unit and render tests for the landing page": [
+      {
+        "executionId": "e1e68c10-41e4-4d89-be78-658002d075f3",
+        "chatSessionId": "sess_bd3c5d26-ccff-44a2-a750-9ca377e1a23b",
+        "timestamp": 1796290881547
+      },
+      {
+        "executionId": "e1e68c10-41e4-4d89-be78-658002d075f3",
+        "chatSessionId": "sess_bd3c5d26-ccff-44a2-a750-9ca377e1a23b",
+        "timestamp": 1796291153055
+      }
+    ],
+    "7. Modern landing page": [
+      {
+        "executionId": "e1e68c10-41e4-4d89-be78-658002d075f3",
+        "chatSessionId": "sess_bd3c5d26-ccff-44a2-a750-9ca377e1a23b",
+        "timestamp": 1796291153075
+      }
+    ],
+    "8.1 Update the steering docs": [
+      {
+        "executionId": "729203b2-1bed-437d-b88f-87082d851d2f",
+        "chatSessionId": "sess_50daaab7-1876-4fa2-b14e-379aa6c8806b",
+        "timestamp": 1796293598858
+      },
+      {
+        "executionId": "729203b2-1bed-437d-b88f-87082d851d2f",
+        "chatSessionId": "sess_50daaab7-1876-4fa2-b14e-379aa6c8806b",
+        "timestamp": 1796293683276
+      }
+    ],
+    "8.2 Complete `CREDITS.md`": [
+      {
+        "executionId": "23a7af74-1af7-4d66-88c5-e967b048e9e6",
+        "chatSessionId": "sess_3ffc9deb-2e79-433d-ba7b-7588fd02d670",
+        "timestamp": 1796293765490
+      },
+      {
+        "executionId": "23a7af74-1af7-4d66-88c5-e967b048e9e6",
+        "chatSessionId": "sess_3ffc9deb-2e79-433d-ba7b-7588fd02d670",
+        "timestamp": 1796293816165
+      }
+    ],
+    "8.3 Write the source scan and credits tests": [
+      {
+        "executionId": "55af3006-2c3f-4c01-a06a-2f17fca4b885",
+        "chatSessionId": "sess_ddd0575d-fd61-4f0e-a2cd-5833cb58f4ca",
+        "timestamp": 1796300669288
+      },
+      {
+        "executionId": "55af3006-2c3f-4c01-a06a-2f17fca4b885",
+        "chatSessionId": "sess_ddd0575d-fd61-4f0e-a2cd-5833cb58f4ca",
+        "timestamp": 1796300774765
+      }
+    ],
+    "8.4 Final checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "3cb3760a-d091-4dc5-9105-6597a5f853bd",
+        "chatSessionId": "sess_9acd6981-35ab-4826-b174-8bfbf38b10fd",
+        "timestamp": 1796300788506
+      },
+      {
+        "executionId": "1d3be4c9-92ee-48eb-9a63-92ea16bf5fc2",
+        "chatSessionId": "sess_e4a24b1d-fd6a-430d-8337-ed5678b7bd8e",
+        "timestamp": 1796313865271
+      },
+      {
+        "executionId": "9ed519f7-77ee-47e0-9431-1ad196aeabf6",
+        "chatSessionId": "sess_87b68c91-b3c6-4839-9d3b-b3771cc2e59e",
+        "timestamp": 1796314432334
+      },
+      {
+        "executionId": "b7648b8b-f0f3-4b79-b42c-b091d314dc72",
+        "chatSessionId": "sess_e069c8b2-4057-4624-985d-d0559f9eb116",
+        "timestamp": 1796315115979
+      },
+      {
+        "executionId": "b7648b8b-f0f3-4b79-b42c-b091d314dc72",
+        "chatSessionId": "sess_e069c8b2-4057-4624-985d-d0559f9eb116",
+        "timestamp": 1796315160170
+      },
+      {
+        "executionId": "c8575455-7736-487b-857f-244f72e58dca",
+        "chatSessionId": "sess_9817b2f3-9ab8-46b3-b202-3cca405487c9",
+        "timestamp": 1796315187983
+      }
+    ],
+    "2.1 Implement `buildCopyStack`": [
+      {
+        "executionId": "9ed519f7-77ee-47e0-9431-1ad196aeabf6",
+        "chatSessionId": "sess_87b68c91-b3c6-4839-9d3b-b3771cc2e59e",
+        "timestamp": 1796314432376
+      },
+      {
+        "executionId": "9ed519f7-77ee-47e0-9431-1ad196aeabf6",
+        "chatSessionId": "sess_87b68c91-b3c6-4839-9d3b-b3771cc2e59e",
+        "timestamp": 1796314562293
+      }
+    ],
+    "2.2 Write property test for copies never containing private data": [
+      {
+        "executionId": "9ed519f7-77ee-47e0-9431-1ad196aeabf6",
+        "chatSessionId": "sess_87b68c91-b3c6-4839-9d3b-b3771cc2e59e",
+        "timestamp": 1796314566798
+      },
+      {
+        "executionId": "9ed519f7-77ee-47e0-9431-1ad196aeabf6",
+        "chatSessionId": "sess_87b68c91-b3c6-4839-9d3b-b3771cc2e59e",
+        "timestamp": 1796314833004
+      }
+    ],
+    "2.3 Add the Make it mine screens, Copy_Permission switch and Family_Line": [
+      {
+        "executionId": "9ed519f7-77ee-47e0-9431-1ad196aeabf6",
+        "chatSessionId": "sess_87b68c91-b3c6-4839-9d3b-b3771cc2e59e",
+        "timestamp": 1796314567093
+      },
+      {
+        "executionId": "9ed519f7-77ee-47e0-9431-1ad196aeabf6",
+        "chatSessionId": "sess_87b68c91-b3c6-4839-9d3b-b3771cc2e59e",
+        "timestamp": 1796314833279
+      }
+    ],
+    "2.4 Add the backend copy route and Local_Dev_API support": [
+      {
+        "executionId": "9ed519f7-77ee-47e0-9431-1ad196aeabf6",
+        "chatSessionId": "sess_87b68c91-b3c6-4839-9d3b-b3771cc2e59e",
+        "timestamp": 1796314567131
+      },
+      {
+        "executionId": "9ed519f7-77ee-47e0-9431-1ad196aeabf6",
+        "chatSessionId": "sess_87b68c91-b3c6-4839-9d3b-b3771cc2e59e",
+        "timestamp": 1796314833511
+      }
+    ],
+    "2.5 Write unit and render tests for copy and Family_Line": [
+      {
+        "executionId": "9ed519f7-77ee-47e0-9431-1ad196aeabf6",
+        "chatSessionId": "sess_87b68c91-b3c6-4839-9d3b-b3771cc2e59e",
+        "timestamp": 1796314838766
+      },
+      {
+        "executionId": "9ed519f7-77ee-47e0-9431-1ad196aeabf6",
+        "chatSessionId": "sess_87b68c91-b3c6-4839-9d3b-b3771cc2e59e",
+        "timestamp": 1796315035994
+      }
+    ],
+    "2. Make it mine, Copy_Permission and Family line": [
+      {
+        "executionId": "9ed519f7-77ee-47e0-9431-1ad196aeabf6",
+        "chatSessionId": "sess_87b68c91-b3c6-4839-9d3b-b3771cc2e59e",
+        "timestamp": 1796315036022
+      }
+    ],
+    "8. Steering docs, credits, source scans and final check": [
+      {
+        "executionId": "b7648b8b-f0f3-4b79-b42c-b091d314dc72",
+        "chatSessionId": "sess_e069c8b2-4057-4624-985d-d0559f9eb116",
+        "timestamp": 1796315160197
+      }
+    ]
+  }
+}

@@ -30,6 +30,7 @@ function errorName(e: unknown): string {
 const shopKey = (slug: string) => `SHOP#${slug}`
 const orderSk = (orderId: string) => `ORDER#${orderId}`
 const imageSk = (imageId: string) => `IMAGE#${imageId}`
+const CHANGED_SK = 'CHANGED'
 const idempSk = (clientRequestId: string) => `IDEMP#${clientRequestId}`
 
 function stripKeys(item: Item): Item {
@@ -167,6 +168,34 @@ export class DdbAdapter implements OrderStoreAdapter {
       startKey = res.LastEvaluatedKey
     } while (startKey)
     return out.sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+  }
+
+  /** One GetItem on the `CHANGED` marker item. No Order item is read (Requirement 11.3). */
+  async getOrdersChangedAt(slug: string): Promise<string | undefined> {
+    const res = await this.doc.send(
+      new GetCommand({ TableName: this.table, Key: { pk: shopKey(slug), sk: CHANGED_SK }, ConsistentRead: true }),
+    )
+    const at = res.Item?.at
+    return typeof at === 'string' ? at : undefined
+  }
+
+  /** Raises the marker only; a later or equal stored value is left alone. */
+  async touchOrdersChangedAt(slug: string, at: string): Promise<void> {
+    try {
+      await this.doc.send(
+        new UpdateCommand({
+          TableName: this.table,
+          Key: { pk: shopKey(slug), sk: CHANGED_SK },
+          UpdateExpression: 'SET #at = :at',
+          ConditionExpression: 'attribute_not_exists(#at) OR #at < :at',
+          ExpressionAttributeNames: { '#at': 'at' },
+          ExpressionAttributeValues: { ':at': at },
+        }),
+      )
+    } catch (e) {
+      if (errorName(e) === 'ConditionalCheckFailedException') return
+      throw e
+    }
   }
 
   /** UpdateItem conditioned on the current status. A failed condition returns `{ ok: false }`. */

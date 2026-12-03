@@ -55,6 +55,14 @@ export interface OrderStoreAdapter {
   getOrder(slug: string, orderId: string): Promise<StoredOrder | undefined>
   /** Orders of a shop, optionally only those with `updatedAt` greater than `since`. */
   listOrders(slug: string, since?: string): Promise<StoredOrder[]>
+  /**
+   * Latest `updatedAt` of any order of the shop, kept in one small item beside META so a poll with
+   * an unchanged cursor can answer without reading any Order item (Requirement 11.3).
+   * `undefined` means unknown (shops older than this marker): callers then list the orders.
+   */
+  getOrdersChangedAt(slug: string): Promise<string | undefined>
+  /** Raises the marker to `at` when `at` is later than the stored value. Never lowers it. */
+  touchOrdersChangedAt(slug: string, at: string): Promise<void>
   /** Sets status only when the stored status equals `expected` (Requirement 6.3). */
   conditionalUpdateStatus(
     slug: string,

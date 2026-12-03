@@ -14,6 +14,16 @@ export interface PollerDeps {
   onAuthRejected: () => void // Requirement 6.17
   isOnline: () => boolean
   isVisible: () => boolean
+  /** Visible-state interval. Defaults to 5 s (Requirement 6.11). The multi-shop poller sets 5, 10 or 30 s. */
+  baseIntervalMs?: number
+  /** Random jitter added to every wait, as a share of the wait (0 to 0.1). Defaults to 0. */
+  jitterRatio?: number
+  /** Wait before the first request, to spread shops apart. Defaults to 0. */
+  initialDelayMs?: number
+  /** Injectable for fake timers and tests. */
+  random?: () => number
+  setTimer?: (fn: () => void, ms: number) => ReturnType<typeof setTimeout>
+  clearTimer?: (id: ReturnType<typeof setTimeout>) => void
 }
 
 export interface PollDelayState {
@@ -40,28 +50,32 @@ export function startOrdersPoller(slug: string, ownerToken: string, deps: Poller
   let timer: ReturnType<typeof setTimeout> | undefined
   let inFlight = false
   let failures = 0
-  let delay = POLL_INTERVAL_VISIBLE_MS
+  const base = deps.baseIntervalMs ?? POLL_INTERVAL_VISIBLE_MS
+  const jitterRatio = Math.min(Math.max(deps.jitterRatio ?? 0, 0), 0.1)
+  const random = deps.random ?? Math.random
+  const setTimer = deps.setTimer ?? ((fn, ms) => setTimeout(fn, ms))
+  const clearTimerFn = deps.clearTimer ?? ((id) => clearTimeout(id))
+  let delay = base
   let since: string | undefined
 
   const clearTimer = () => {
-    if (timer !== undefined) clearTimeout(timer)
+    if (timer !== undefined) clearTimerFn(timer)
     timer = undefined
   }
 
   const schedule = () => {
     clearTimer()
     if (stopped) return
-    delay = nextPollDelayMs({
-      visible: deps.isVisible(),
-      online: deps.isOnline(),
-      consecutiveFailures: failures,
-      currentDelayMs: delay,
-    })
-    if (!Number.isFinite(delay)) {
-      delay = POLL_INTERVAL_VISIBLE_MS // paused; the `online` event resumes
+    const visible = deps.isVisible()
+    const online = deps.isOnline()
+    const next = nextPollDelayMs({ visible, online, consecutiveFailures: failures, currentDelayMs: delay })
+    if (!Number.isFinite(next)) {
+      delay = base // paused; the `online` event resumes
       return
     }
-    timer = setTimeout(() => void tick(), delay)
+    // Healthy and visible: this shop's own interval. Otherwise the shared doubling, from at least `base`.
+    delay = visible && failures === 0 ? base : Math.min(Math.max(base, delay) * 2, POLL_INTERVAL_HIDDEN_MAX_MS)
+    timer = setTimer(() => void tick(), delay + Math.floor(random() * jitterRatio * delay))
   }
 
   const tick = async () => {
@@ -74,7 +88,7 @@ export function startOrdersPoller(slug: string, ownerToken: string, deps: Poller
       if (stopped) return
       since = res.serverTime
       failures = 0
-      if (deps.isVisible()) delay = POLL_INTERVAL_VISIBLE_MS
+      if (deps.isVisible()) delay = base
       deps.onOrders(res.orders)
     } catch (err) {
       if (stopped) return
@@ -94,7 +108,7 @@ export function startOrdersPoller(slug: string, ownerToken: string, deps: Poller
   const resetAndPollNow = () => {
     if (stopped) return
     failures = 0
-    delay = POLL_INTERVAL_VISIBLE_MS
+    delay = base
     void tick()
   }
 
@@ -119,7 +133,9 @@ export function startOrdersPoller(slug: string, ownerToken: string, deps: Poller
     }
   }
 
-  void tick()
+  const initialDelay = deps.initialDelayMs ?? 0
+  if (initialDelay > 0) timer = setTimer(() => void tick(), initialDelay)
+  else void tick()
 
   return () => {
     stopped = true

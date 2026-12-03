@@ -59,6 +59,7 @@ export class StorefrontApiError extends Error {
 }
 export class UnauthorizedError extends StorefrontApiError {}
 export class ShopNotFoundError extends StorefrontApiError {}
+export class CopyNotAllowedError extends StorefrontApiError {}
 export class RateLimitedError extends StorefrontApiError {}
 export class PayloadTooLargeError extends StorefrontApiError {}
 export class ConflictError extends StorefrontApiError {
@@ -142,6 +143,9 @@ function throwForStatus(res: ApiResponse): never {
   switch (res.status) {
     case 401:
       throw new UnauthorizedError(message, 401, extra)
+    case 403:
+      if (extra.code === 'copy_not_allowed') throw new CopyNotAllowedError(message, 403, extra)
+      throw new StorefrontApiError(message, 403, extra)
     case 404:
       throw new ShopNotFoundError(message, 404, extra)
     case 409: {
@@ -200,6 +204,21 @@ export async function fetchPublicStorefront(
 ): Promise<{ storefront: Storefront; closed: boolean }> {
   const res = await call({ method: 'GET', path: `/storefronts/${seg(slug)}` }, PublicStorefrontResponseSchema)
   return { storefront: res.storefront, closed: res.closed }
+}
+
+// Loose shape check only. `buildCopyStack` validates the full Stack before anything is saved.
+const CopyPayloadResponseSchema = z.object({
+  name: z.string(),
+  version: z.number(),
+  collections: z.record(z.string(), z.unknown()),
+  cards: z.array(z.unknown()),
+  questions: z.array(z.unknown()),
+})
+
+/** One GET for a Published_Shop copy. Returns the payload for `saveCopy`, which validates it. Throws `CopyNotAllowedError` on 403 (Requirement 13.17). */
+export async function fetchCopyPayload(slug: string): Promise<unknown> {
+  const res = await call({ method: 'GET', path: `/storefronts/${seg(slug)}/copy` }, CopyPayloadResponseSchema.passthrough())
+  return res
 }
 
 /** Uploads one Photo_Blob with its own Content-Type and the Owner_Token (REQ-11.6). */

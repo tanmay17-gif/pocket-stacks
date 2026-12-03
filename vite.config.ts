@@ -149,7 +149,7 @@ export default defineConfig(({ mode }) => {
         orientation: 'portrait',
         icons: [{ src: '/icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' }],
       },
-      workbox: { globPatterns: ['**/*.{js,css,html,svg,woff,woff2}'] },
+      workbox: { globPatterns: ['**/*.{js,css,html,svg,woff,woff2,wav}'] },
     }),
   ],
   test: { environment: 'node', include: ['src/**/*.test.ts'] },

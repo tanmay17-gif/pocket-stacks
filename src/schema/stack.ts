@@ -208,11 +208,34 @@ export const StorefrontSchema = z
     currency: z.string().length(3),
     whatsapp: z.string().max(20),
     products: z.array(ProductSchema).max(50),
+    /** Whether visitors may copy this shop with "Make it mine". Absent means false. */
+    copyPermission: z.boolean().optional(),
   })
   .refine(
     (sf) => new Set(sf.products.map((p) => p.id)).size === sf.products.length,
     { message: 'Duplicate product id', path: ['products'] },
   )
+
+// ── forkedFrom chain (landing-alerts-remix, Requirement 14.3) ────────────────
+
+export interface ForkedFrom {
+  name: string
+  version: number
+  from?: ForkedFrom
+}
+
+/** Maximum number of levels in a forkedFrom chain. */
+export const MAX_FORKED_FROM_DEPTH = 10
+
+/** Builds a schema allowing `levels` nested { name, version, from? } objects. Old shape stays valid. */
+function forkedFromLevels(levels: number): z.ZodType<ForkedFrom> {
+  const base = { name: S, version: z.number().int().min(1) }
+  // The last allowed level must not carry `from`; otherwise zod would silently strip a deeper chain.
+  if (levels <= 1) return z.object({ ...base, from: z.never().optional() }) as z.ZodType<ForkedFrom>
+  return z.object({ ...base, from: forkedFromLevels(levels - 1).optional() })
+}
+
+export const ForkedFromSchema: z.ZodType<ForkedFrom> = forkedFromLevels(MAX_FORKED_FROM_DEPTH)
 
 // ── Stack (DS-SCH-001) ───────────────────────────────────────────────────────
 
@@ -221,12 +244,7 @@ export const StackSchema = z
     schemaVersion: z.number().int().min(1),
     name: z.string().min(1).max(500),
     version: z.number().int().min(1),
-    forkedFrom: z
-      .object({
-        name: S,
-        version: z.number().int().min(1),
-      })
-      .optional(),
+    forkedFrom: ForkedFromSchema.optional(),
     collections: CollectionsSchema,
     cards: z.array(CardSchema).min(1).max(30),
     questions: z.array(QuestionSchema).max(20),

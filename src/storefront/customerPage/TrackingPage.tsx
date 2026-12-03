@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
 import type { Order, OrderStatus } from '../api/contract'
 import { fetchOrder, ShopNotFoundError } from '../api/storefrontClient'
+import type { Storefront } from '../../schema/stack'
 import { formatMinorUnits } from './formatMoney'
+import { OrderConfirmation } from './OrderConfirmation'
 
 export const TIMELINE_STEPS = ['new', 'accepted', 'ready', 'delivered'] as const
 
@@ -50,7 +52,17 @@ function isTerminal(status: OrderStatus): boolean {
 }
 
 /** Polls the order status every 5 seconds while the page is visible and online (REQ-4.13, 4.14). */
-export function TrackingPage({ slug, orderId, onBack }: { slug: string; orderId: string; onBack: () => void }) {
+export function TrackingPage({
+  slug,
+  orderId,
+  onBack,
+  storefront = null,
+}: {
+  slug: string
+  orderId: string
+  onBack: () => void
+  storefront?: Pick<Storefront, 'shopName' | 'whatsapp'> | null
+}) {
   const [order, setOrder] = useState<Order | null>(null)
   const [problem, setProblem] = useState<string | null>(null)
 
@@ -125,6 +137,7 @@ export function TrackingPage({ slug, orderId, onBack }: { slug: string; orderId:
             <span>Total</span>
             <span>{formatMinorUnits(order.totalMinorUnits, order.currency)}</span>
           </p>
+          <OrderConfirmation order={order} storefront={storefront} />
         </>
       )}
       <button type="button" className="ps-btn ps-btn--secondary" onClick={onBack}>

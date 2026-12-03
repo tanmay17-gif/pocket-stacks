@@ -9,7 +9,7 @@ export interface BottomBarProps {
   hasStorefront: boolean
   newOrderCount: number
   onOrders: () => void
-  moreActions: { history: () => void; share: () => void; orderForm: () => void; import: () => void; publish?: () => void }
+  moreActions: { history: () => void; share: () => void; orderForm: () => void; import: () => void; publish?: () => void; alerts?: () => void }
 }
 
 const CSS = `
@@ -118,6 +118,7 @@ export function BottomBar(props: BottomBarProps) {
     ['Import', moreActions.import],
   ]
   if (hasStorefront && moreActions.publish) items.push(['Publish', moreActions.publish])
+  if (moreActions.alerts) items.push(['Order alerts', moreActions.alerts])
 
   return (
     <>

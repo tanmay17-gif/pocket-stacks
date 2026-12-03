@@ -18,6 +18,8 @@ inclusion: always
 - Images: the `images` table in IndexedDB (Dexie, additive version, keyed by `id`, indexed by `stackId`) holds photo blobs outside the stack JSON. The Photo_Pipeline in `src/photos/` decodes on the device, applies orientation, scales to at most 600 px (160 px minimum), encodes WebP (JPEG fallback) to at most 40,960 bytes and strips metadata. Limits live in `src/photos/constants.ts` and are shared with the server.
 - Fonts: self-hosted through `@fontsource` Latin files, `font-display: swap`, no outside font origin. Each theme loads only its own font files. Every font has a row in `CREDITS.md`.
 - Content Security Policy (`buildCsp` in `vite.config.ts`): `img-src 'self' data: blob:` plus the storefront API origin so published photos load; `font-src 'self'`.
+- Order alerts: the `alertLedger` table in IndexedDB (Dexie version 4, `&orderId, shopId, raisedAt`) holds one row per Order_Id already alerted, written before any alert channel runs. The `orderCache` table (version 5) shares poll results between tabs and is not part of backups. Alert settings are rows in `settings`.
+- Poll intervals (`src/alerts/multiShopPoller.ts`): the open shop every 5 s, other shops every 10 s with 3 or fewer published shops and every 30 s with more. Up to 10% jitter, first requests spread by 500 ms, at most 2 requests in flight. Hidden app or a failed poll doubles the interval up to 5 min. Offline sends nothing. One tab polls at a time (Web Locks or a `localStorage` lease); other tabs read `orderCache`. Every poll sends the `since` cursor and an unchanged cursor returns an empty list.
 - Local dev: an in-memory API with the same contract, so the whole storefront flow runs in two browser tabs without AWS.
 
 ## Folder layout
@@ -34,6 +36,9 @@ src/
     server/    storefront service, including image endpoints
   photos/      photo pipeline, image store, magic bytes, limits
   landing/     landing page gallery, starter stacks, returning flag
+    page/      modern landing page (lazy-loaded chunk)
+  alerts/      alert center, alert ledger, settings, channels, multi-shop poller
+  copy/        Make it mine: copy payload, copy stack builder, family line
   bills/       bill templates and PDF generation
   stacks/      starter stacks (JSON)
   ui/          app shell, chat editor, retro widgets

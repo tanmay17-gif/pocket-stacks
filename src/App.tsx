@@ -1,10 +1,16 @@
 import { liveQuery } from 'dexie'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { db } from './data/db'
 import type { StackRow } from './data/db'
+import { startAppAlerts } from './alerts/appAlerts'
+import { installAlertChannels } from './alerts/alertShell'
+import { AlertBadge, useAlertTitle } from './alerts/AlertBadge'
+import { AlertSettingsPanel } from './alerts/AlertSettingsPanel'
+import { onOpenInboxRequest } from './alerts/inboxRequest'
+import { OrderAlertToasts } from './alerts/OrderAlertToast'
 import { exportBackup, hasOwnerTokens, importBackup } from './data/backup'
 import { getStack, listStacks } from './data/repositories/stacksRepo'
-import { requestPersistentStorage } from './data/storage'
+import { PERSIST_NOTICE_MESSAGE, requestPersistentStorage } from './data/storage'
 import { useStackData } from './data/useStackData'
 import { StackRenderer } from './engine/StackRenderer'
 import { RuntimeContext, type Runtime } from './engine/runtime'
@@ -13,14 +19,16 @@ import { ensureReturningFlag, setReturningFlag } from './landing/returningFlag'
 import { chooseScreen } from './landing/routing'
 import type { Component, Stack } from './schema/stack'
 import { detectAndDecodeFragment, type LinkDecodeResult } from './share/linkHandler'
+import { isValidSlugFormat } from './storefront/customerPage/slug'
 import { sendOrder } from './share/orderForm'
 import { buildOrderFormUrl } from './share/orderForm'
 import { shareStack } from './share/stackShare'
 import { BottomBar } from './ui/BottomBar'
 import { ChatEditor } from './ui/ChatEditor'
 import { EditSheet } from './ui/EditSheet'
+import { CopyLinkScreen, PRIVATE_COPY_MESSAGE } from './ui/CopyLinkScreen'
+import { FamilyLine } from './ui/FamilyLine'
 import { HomeDashboard } from './ui/HomeDashboard'
-import { LandingPage } from './ui/LandingPage'
 import { OfflineBadge } from './ui/OfflineBadge'
 import { OrderFormViewer } from './ui/OrderFormViewer'
 import { OrderImportSheet } from './ui/OrderImportSheet'
@@ -32,6 +40,8 @@ import { SharePreviewCard } from './ui/SharePreviewCard'
 import { VersionHistorySheet } from './ui/VersionHistorySheet'
 
 
+// Its own chunk, so a returning user never downloads the landing page (Requirement 8.13).
+const LandingPage = lazy(() => import('./landing/page/LandingPage'))
 type SharedLink = Extract<LinkDecodeResult, { kind: 'stack' | 'orderForm' }>
 
 function useStacks(): StackRow[] | null {
@@ -86,10 +96,14 @@ function StackScreen({
   row,
   onHome,
   setNotice,
+  inboxRequest,
+  onInboxHandled,
 }: {
   row: StackRow
   onHome: () => void
   setNotice: (m: string) => void
+  inboxRequest: string | null
+  onInboxHandled: () => void
 }) {
   const stack: Stack = row.stack
   const data = useStackData(db, row.id, stack)
@@ -100,7 +114,14 @@ function StackScreen({
   const [publishing, setPublishing] = useState(false)
   const [shopOpen, setShopOpen] = useState(false)
   const [ordersOpen, setOrdersOpen] = useState(false)
-  const inbox = useOrdersInbox(db, row.id)
+  const [alertsOpen, setAlertsOpen] = useState(false)
+  // A tapped Toast button or System_Notification opens this shop's Orders_Inbox (Requirements 9.6, 10.12).
+  useEffect(() => {
+    if (inboxRequest !== row.id) return
+    setOrdersOpen(true)
+    onInboxHandled()
+  }, [inboxRequest, row.id, onInboxHandled])
+  const inbox = useOrdersInbox(db, row.id, ordersOpen)
   // The chat drawer is fixed to the bottom and would cover a sheet's buttons, so it hides while any sheet is open.
   const sheetOpen = editing !== null || history || importing || publishing || shopOpen || ordersOpen
   const firstCollection = Object.keys(stack.collections)[0]
@@ -136,6 +157,7 @@ function StackScreen({
 
   return (
     <>
+      <FamilyLine forkedFrom={stack.forkedFrom} />
       <BottomBar
         onHome={onHome}
         buildMode={buildMode}
@@ -150,12 +172,14 @@ function StackScreen({
           orderForm: () => void shareOrderForm(),
           import: () => setImporting(true),
           publish: stack.storefront ? () => setPublishing(true) : undefined,
+          alerts: () => setAlertsOpen(true),
         }}
       />
       {shopOpen && (
         <ShopEditor stack={stack} stackId={row.id} db={db} onSaved={setNotice} onClose={() => setShopOpen(false)} />
       )}
       {publishing && <PublishSheet stack={stack} stackId={row.id} db={db} onClose={() => setPublishing(false)} />}
+      {alertsOpen && <AlertSettingsPanel db={db} onClose={() => setAlertsOpen(false)} />}
       {ordersOpen && <OrdersInbox inbox={inbox} onClose={() => setOrdersOpen(false)} />}
       {buildMode && (
         <p className="font-body" style={{ margin: '0 0 8px', background: '#fff', border: '2px solid #000', padding: 8 }}>
@@ -210,6 +234,7 @@ export function HomeScreen({
   setNotice: (m: string) => void
 }) {
   const fileRef = useRef<HTMLInputElement>(null)
+  const [alertsOpen, setAlertsOpen] = useState(false)
   const backUp = async () => {
     try {
       // REQ-3.8, 3.9: Owner_Tokens go into the file only after explicit confirmation.
@@ -252,9 +277,11 @@ export function HomeScreen({
         <div style={{ ...bar, marginTop: 12, marginBottom: 0 }}>
           <ToolButton label="BACK UP" onClick={() => void backUp()} />
           <ToolButton label="RESTORE" onClick={() => fileRef.current?.click()} />
+          <ToolButton label="ORDER ALERTS" onClick={() => setAlertsOpen(true)} />
           <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={(e) => void restore(e.target.files?.[0])} />
         </div>
       </div>
+      {alertsOpen && <AlertSettingsPanel db={db} onClose={() => setAlertsOpen(false)} />}
       <div style={{ height: 120 }} />
       <ChatEditor
         stackId={null}
@@ -288,6 +315,24 @@ export default function App() {
     void seedStarters(db)
     void ensureReturningFlag(db).then(setReturning, () => setReturning(false))
   }, [])
+  // One Alert_Center and one Orders_Poller for the whole app, whichever screen is open (Requirements 9.1, 11.11).
+  useEffect(() => {
+    installAlertChannels()
+    return startAppAlerts()
+  }, [])
+  useAlertTitle()
+  // A Toast button or a tapped System_Notification asks for one shop's Orders_Inbox.
+  const [inboxRequest, setInboxRequest] = useState<string | null>(null)
+  useEffect(
+    () =>
+      onOpenInboxRequest((shopId) => {
+        window.focus()
+        setLink(null)
+        setCurrentId(shopId)
+        setInboxRequest(shopId)
+      }),
+    [],
+  )
 
   // Detect a share link once on mount; nothing is written until the user agrees.
   useEffect(() => {
@@ -296,6 +341,18 @@ export default function App() {
       else if (result.kind === 'error') setNotice(`Could not open shared link: ${result.message}`)
     })
   }, [])
+
+  const clearInboxRequest = useCallback(() => setInboxRequest(null), [])
+
+  // `?copy=<slug>` is the Customer_Page's "Make it mine" link (Requirement 13.2).
+  const [copySlug, setCopySlug] = useState<string | null>(() => {
+    const c = new URLSearchParams(window.location.search).get('copy')
+    return isValidSlugFormat(c) ? c : null
+  })
+  const clearCopyLink = (): void => {
+    setCopySlug(null)
+    history.replaceState(null, '', window.location.pathname)
+  }
 
   const clearLink = (): void => {
     setLink(null)
@@ -310,10 +367,12 @@ export default function App() {
   })
 
   return (
-    <main className="dither min-h-full flex items-start justify-center p-4">
+    <main className={screen === 'landing' ? 'min-h-full' : 'dither min-h-full flex items-start justify-center p-4'}>
       <OfflineBadge />
-      <div className="w-full max-w-sm">
-        {notice !== null && (
+      <OrderAlertToasts />
+      <AlertBadge hidden={screen === 'landing'} />
+      <div className={screen === 'landing' ? 'w-full' : 'w-full max-w-sm'}>
+        {notice !== null && !(screen === 'landing' && notice === PERSIST_NOTICE_MESSAGE) && (
           <div role="alert" className="font-body" style={{ border: '2px solid #000', background: '#fff', padding: 8, marginBottom: 8, minHeight: 44, whiteSpace: 'pre-line' }}>
             {notice}{' '}
             <button type="button" className="retro-btn" onClick={() => setNotice(null)} style={{ minHeight: 44, minWidth: 44 }}>
@@ -335,13 +394,39 @@ export default function App() {
               clearLink()
               setCurrentId(null)
             }}
+            onCopied={(row) => {
+              markReturning()
+              clearLink()
+              setCurrentId(row.id)
+              setNotice(PRIVATE_COPY_MESSAGE)
+            }}
             onDismiss={clearLink}
           />
+        ) : copySlug !== null && screen !== 'orderForm' ? (
+          <CopyLinkScreen
+            slug={copySlug}
+            db={db}
+            onCopied={(row) => {
+              markReturning()
+              clearCopyLink()
+              setCurrentId(row.id)
+              setNotice(PRIVATE_COPY_MESSAGE)
+            }}
+            onCancel={clearCopyLink}
+          />
         ) : screen === 'stack' && current ? (
-          <StackScreen key={current.id} row={current} onHome={() => setCurrentId(null)} setNotice={setNotice} />
+          <StackScreen
+            key={current.id}
+            row={current}
+            onHome={() => setCurrentId(null)}
+            setNotice={setNotice}
+            inboxRequest={inboxRequest}
+            onInboxHandled={clearInboxRequest}
+          />
         ) : screen === 'home' && stacks ? (
           <HomeScreen stacks={stacks} onOpen={setCurrentId} setNotice={setNotice} />
         ) : screen === 'landing' ? (
+          <Suspense fallback={null}>
           <LandingPage
             db={db}
             onCreated={(id, message) => {
@@ -353,8 +438,9 @@ export default function App() {
               setReturning(true)
               setCurrentId(id)
             }}
-            onSeeMyApps={markReturning}
+            onOpenMyApps={markReturning}
           />
+          </Suspense>
         ) : null}
       </div>
     </main>

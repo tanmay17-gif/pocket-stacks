@@ -42,6 +42,18 @@ export const THEME_VAR_NAMES = [
   '--ps-dur-base',
   '--ps-photo-w',
   '--ps-photo-h',
+  '--ps-heading-weight',
+  '--ps-page-max',
+  '--ps-bleed',
+  '--ps-photo-ratio',
+  '--ps-hero-bg',
+  '--ps-hero-text',
+  '--ps-hero-accent',
+  '--ps-hero-on-accent',
+  '--ps-hero-title',
+  '--ps-hero-pad',
+  '--ps-hero-emoji',
+  '--ps-hero-art-max',
 ] as const
 
 export type ThemeVarName = (typeof THEME_VAR_NAMES)[number]
@@ -101,10 +113,27 @@ const BASE_VARS: ThemeVars = {
   '--ps-dur-base': '240ms',
   '--ps-photo-w': '160px',
   '--ps-photo-h': '120px',
+  '--ps-heading-weight': '700',
+  '--ps-page-max': '1080px',
+  '--ps-bleed': '100vmax',
+  '--ps-photo-ratio': '4 / 3',
+  '--ps-hero-bg': '#0b4f4a',
+  '--ps-hero-text': '#ffffff',
+  '--ps-hero-accent': '#ffffff',
+  '--ps-hero-on-accent': '#0b4f4a',
+  '--ps-hero-title': 'clamp(2.25rem, 8cqi, 4.5rem)',
+  '--ps-hero-pad': 'clamp(40px, 8cqi, 88px)',
+  '--ps-hero-emoji': 'clamp(2.5rem, 9cqi, 5rem)',
+  '--ps-hero-art-max': '560px',
 }
 
 const CLASSIC_VARS: ThemeVars = {
   ...BASE_VARS,
+  '--ps-heading-weight': '400',
+  '--ps-hero-bg': '#000000',
+  '--ps-hero-text': '#ffffff',
+  '--ps-hero-accent': '#ffffff',
+  '--ps-hero-on-accent': '#000000',
   '--ps-color-bg': '#ffffff',
   '--ps-color-surface': '#ffffff',
   '--ps-color-text': '#000000',
@@ -127,6 +156,11 @@ const CLASSIC_VARS: ThemeVars = {
 
 const CAFE_VARS: ThemeVars = {
   ...BASE_VARS,
+  '--ps-photo-ratio': '1',
+  '--ps-hero-bg': '#4a2c1a',
+  '--ps-hero-text': '#fff8f0',
+  '--ps-hero-accent': '#f4b183',
+  '--ps-hero-on-accent': '#2b1a10',
   '--ps-color-bg': '#fff8f0',
   '--ps-color-text': '#3b2a1e',
   '--ps-color-text-muted': '#6b5444',
@@ -143,6 +177,11 @@ const CAFE_VARS: ThemeVars = {
 
 const STREET_VARS: ThemeVars = {
   ...BASE_VARS,
+  '--ps-heading-weight': '400',
+  '--ps-hero-bg': '#b91c1c',
+  '--ps-hero-text': '#ffffff',
+  '--ps-hero-accent': '#ffd400',
+  '--ps-hero-on-accent': '#111111',
   '--ps-color-bg': '#fff7d6',
   '--ps-color-text': '#111111',
   '--ps-color-primary': '#b91c1c',
@@ -158,6 +197,11 @@ const STREET_VARS: ThemeVars = {
 
 const DARK_VARS: ThemeVars = {
   ...BASE_VARS,
+  '--ps-photo-ratio': '1',
+  '--ps-hero-bg': '#1f2329',
+  '--ps-hero-text': '#eef0f2',
+  '--ps-hero-accent': '#2dd4bf',
+  '--ps-hero-on-accent': '#0b1514',
   '--ps-color-bg': '#14161a',
   '--ps-color-surface': '#1f2329',
   '--ps-color-text': '#eef0f2',

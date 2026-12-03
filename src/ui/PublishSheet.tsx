@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import type { PocketStacksDB } from '../data/db'
 import { encodeQr } from '../engine/components/QrC'
 import { getImage } from '../photos/imageStore'
+import { saveStack } from '../data/repositories/stacksRepo'
 import type { Stack, Storefront } from '../schema/stack'
 import { UnauthorizedError } from '../storefront/api/storefrontClient'
 import { PUBLISH_AGAIN_MESSAGE } from '../storefront/ordersInbox'
@@ -135,6 +136,22 @@ export function PhotoFailure({ count, busy, onRetry }: { count: number; busy: bo
 
 type Phase = 'loading' | 'summary' | 'published' | 'closed'
 
+export const COPY_SWITCH_LABEL = 'Let others make a private copy of this shop'
+export const COPY_OFF_NOTE =
+  'Turning this off takes effect after your next Publish update. Copies that people already made stay with their makers.'
+
+function CopySwitch({ checked, showNote, onChange }: { checked: boolean; showNote: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <div style={{ margin: '0 0 8px' }}>
+      <label className="font-body" style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 44 }}>
+        <input type="checkbox" role="switch" checked={checked} onChange={(e) => onChange(e.target.checked)} style={{ width: 24, height: 24 }} />
+        {COPY_SWITCH_LABEL}
+      </label>
+      {showNote && <p className="font-body" role="status" style={{ margin: 0 }}>{COPY_OFF_NOTE}</p>}
+    </div>
+  )
+}
+
 const panel: React.CSSProperties = {
   background: '#fff',
   border: '2px solid #000',
@@ -159,6 +176,9 @@ export function PublishSheet({
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [failedPhotos, setFailedPhotos] = useState(0)
+  // Off by default, including for shops published before this feature (Requirement 13.3).
+  const [allowCopy, setAllowCopy] = useState(stack.storefront?.copyPermission === true)
+  const [turnedOff, setTurnedOff] = useState(false)
 
   useEffect(() => {
     let live = true
@@ -173,6 +193,18 @@ export function PublishSheet({
   }, [db, stackId])
 
   const storefront = stack.storefront
+  // The stack that Publish and Update send carries the switch as it is now.
+  const outgoing: Stack = storefront ? { ...stack, storefront: { ...storefront, copyPermission: allowCopy } } : stack
+
+  const changeCopy = (value: boolean): void => {
+    setAllowCopy(value)
+    setTurnedOff(!value)
+    void db.stacks.get(stackId).then((row) => {
+      if (row?.stack.storefront) {
+        return saveStack(db, { ...row, stack: { ...row.stack, storefront: { ...row.stack.storefront, copyPermission: value } } })
+      }
+    })
+  }
   const appUrl = window.location.origin + window.location.pathname
   const link = publication ? buildPublicLink(appUrl, publication.slug) : ''
 
@@ -227,6 +259,7 @@ export function PublishSheet({
           <p className="font-body" style={{ wordBreak: 'break-all', margin: '0 0 8px' }}>
             <a href={link}>{link}</a>
           </p>
+          <CopySwitch checked={allowCopy} showNote={!allowCopy} onChange={changeCopy} />
           <PhotoFailure count={failedPhotos} busy={busy} onRetry={() => void retryPhotos()} />
           <div style={{ marginBottom: 8 }}>
             <QrSvg value={link} />
@@ -259,7 +292,7 @@ export function PublishSheet({
               className="retro-btn"
               style={{ minHeight: 44 }}
               disabled={busy}
-              onClick={() => void run(async () => (await confirmUpdate(stack, db, stackId)).failedPhotoCount, 'published')}
+              onClick={() => void run(async () => (await confirmUpdate(outgoing, db, stackId)).failedPhotoCount, 'published')}
             >
               UPDATE SHOP
             </button>
@@ -301,13 +334,14 @@ export function PublishSheet({
         </ul>
         <p className="font-body" style={{ margin: '0 0 4px' }}>{summary.localRecordsNotice}</p>
         <p className="font-body" style={{ margin: '0 0 8px' }}>{summary.whatsappNotice}</p>
+        <CopySwitch checked={allowCopy} showNote={turnedOff} onChange={changeCopy} />
         <PhotoSummary db={db} photos={summary.photosInUsePreview} notice={summary.photoNotice} />
         <button
           type="button"
           className="retro-btn"
           style={{ minHeight: 44 }}
           disabled={busy}
-          onClick={() => void run(async () => (await confirmPublish(stack, db, stackId)).failedPhotoCount, 'published')}
+          onClick={() => void run(async () => (await confirmPublish(outgoing, db, stackId)).failedPhotoCount, 'published')}
         >
           PUBLISH
         </button>

@@ -131,6 +131,20 @@ export class LocalStorageAdapter implements OrderStoreAdapter {
     return out.sort((a, b) => a.createdAt.localeCompare(b.createdAt))
   }
 
+  async getOrdersChangedAt(slug: string): Promise<string | undefined> {
+    const item = this.read().items[key(shopPk(slug), 'CHANGED')] as { at?: string } | undefined
+    return item?.at
+  }
+
+  async touchOrdersChangedAt(slug: string, at: string): Promise<void> {
+    const doc = this.read()
+    const k = key(shopPk(slug), 'CHANGED')
+    const cur = (doc.items[k] as { at?: string } | undefined)?.at
+    if (cur !== undefined && cur >= at) return
+    doc.items[k] = { at }
+    this.write(doc)
+  }
+
   async conditionalUpdateStatus(
     slug: string,
     orderId: string,
@@ -274,6 +288,9 @@ export async function routeRequest(
     if (req.method === 'DELETE') return service.unpublish(slug, token)
     if (req.method === 'GET') return service.getPublicStorefront(slug)
     return notFound()
+  }
+  if (sub === 'copy') {
+    return req.method === 'GET' && parts.length === 3 ? service.getCopyPayload(slug) : notFound()
   }
   if (sub === 'images') {
     return images && orderId !== undefined && parts.length === 4 ? routeImage(images, req, slug, orderId) : notFound()

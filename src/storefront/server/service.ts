@@ -24,6 +24,7 @@ import {
   type ErrorResponse,
   type Order,
 } from '../api/contract'
+import type { CopyPayload } from '../../copy/makeItMine'
 import type { Storefront } from '../../schema/stack'
 import type { OrderStoreAdapter, StoredOrder } from './adapter'
 import { generateOwnerToken, hashToken, randomBase64Url, verifyToken } from './token'
@@ -165,6 +166,8 @@ export function createStorefrontService(adapter: OrderStoreAdapter, options: Ser
         { mustNotExist: true },
       )
       if (stored) {
+        // An empty shop answers an unchanged poll without listing orders (Requirement 11.3).
+        await adapter.touchOrdersChangedAt(slug, stamp)
         return {
           status: 201,
           body: PublishResponseSchema.parse({ slug, ownerToken, publicUrl: `${baseUrl}?s=${slug}` }),
@@ -231,6 +234,38 @@ export function createStorefrontService(adapter: OrderStoreAdapter, options: Ser
     }
   }
 
+  /**
+   * Make it mine read (Requirements 13.5, 13.8). A 403 with no payload unless the owner turned
+   * copyPermission on. Otherwise returns only the Copy_Payload fields: no Image_Ids, no whatsapp,
+   * no slug, no Shop_Number, no Orders. The server keeps only the Storefront, so the structure is
+   * one starter card that the app's buildCopyStack accepts.
+   */
+  async function getCopyPayload(slug: string): Promise<ServiceResult> {
+    if (!SlugSchema.safeParse(slug).success) return NOT_FOUND
+    const shop = await adapter.getStorefront(slug)
+    if (!shop) return NOT_FOUND
+    if (shop.storefront.copyPermission !== true) return err(403, 'copy_not_allowed')
+    const sf = shop.storefront
+    return {
+      status: 200,
+      body: {
+        name: sf.shopName,
+        version: 1,
+        collections: {},
+        cards: [{ id: 'home', title: sf.shopName, components: [] }],
+        questions: [],
+        settings: { currency: sf.currency },
+        storefront: {
+          shopName: sf.shopName,
+          ...(sf.tagline !== undefined ? { tagline: sf.tagline } : {}),
+          themeId: sf.themeId,
+          currency: sf.currency,
+          products: sf.products.map(({ imageId: _imageId, ...rest }) => rest),
+        },
+      } satisfies CopyPayload,
+    }
+  }
+
   async function createOrder(
     slug: string,
     rawBody: unknown,
@@ -243,7 +278,11 @@ export function createStorefrontService(adapter: OrderStoreAdapter, options: Ser
 
     // Retry of a finished request: return the existing order with customer details (Requirements 5.10, 5.15).
     const existing = await adapter.getOrderByClientRequestId(slug, req.clientRequestId)
-    if (existing) return { status: 200, body: toPublicOrder(existing) }
+    if (existing) {
+      // Repairs the poll marker when a crash left it behind the order (Requirement 11.3).
+      await adapter.touchOrdersChangedAt(slug, existing.updatedAt)
+      return { status: 200, body: toPublicOrder(existing) }
+    }
 
     if (!(await withinLimit('order-ip', await ipSubject(clientIp), orderIpLimit))) {
       return err(429, 'rate_limited')
@@ -279,11 +318,15 @@ export function createStorefrontService(adapter: OrderStoreAdapter, options: Ser
       clientRequestId: req.clientRequestId,
     }
     const result = await adapter.transactCreateOrder(order, req.clientRequestId)
-    if (result.created) return { status: 201, body: toPublicOrder(result.order) }
+    if (result.created) {
+      await adapter.touchOrdersChangedAt(slug, result.order.updatedAt)
+      return { status: 201, body: toPublicOrder(result.order) }
+    }
 
     // Lost race or retry: read the existing order through the idempotency item (Requirement 5.18).
     const winner = await adapter.getOrderByClientRequestId(slug, req.clientRequestId)
     if (!winner) return err(500, 'internal')
+    await adapter.touchOrdersChangedAt(slug, winner.updatedAt)
     return { status: 200, body: toPublicOrder(winner) }
   }
 
@@ -304,7 +347,18 @@ export function createStorefrontService(adapter: OrderStoreAdapter, options: Ser
     if (!shop) return UNAUTHORIZED
     const q = PollQuerySchema.safeParse(query ?? {})
     if (!q.success) return { status: 400, body: validationErrorResponse(q.error) }
-    const orders = await adapter.listOrders(slug, q.data.since)
+    const since = q.data.since
+    if (since !== undefined) {
+      // Poll_Cursor with no change: answer from the one marker item, read no Order item (11.3).
+      const changedAt = await adapter.getOrdersChangedAt(slug)
+      if (changedAt !== undefined && changedAt <= since) {
+        return {
+          status: 200,
+          body: OrdersPollResponseSchema.parse({ orders: [], serverTime: now().toISOString() }),
+        }
+      }
+    }
+    const orders = await adapter.listOrders(slug, since)
     return {
       status: 200,
       body: OrdersPollResponseSchema.parse({
@@ -343,7 +397,10 @@ export function createStorefrontService(adapter: OrderStoreAdapter, options: Ser
       requested,
       now().toISOString(),
     )
-    if (written.ok) return { status: 200, body: toPublicOrder(written.order) }
+    if (written.ok) {
+      await adapter.touchOrdersChangedAt(slug, written.order.updatedAt)
+      return { status: 200, body: toPublicOrder(written.order) }
+    }
     const latest = await adapter.getOrder(slug, orderId)
     return latest ? conflict(latest) : NOT_FOUND
   }
@@ -353,6 +410,7 @@ export function createStorefrontService(adapter: OrderStoreAdapter, options: Ser
     update,
     unpublish,
     getPublicStorefront,
+    getCopyPayload,
     createOrder,
     getOrder,
     pollOrders,

@@ -8,12 +8,12 @@ fileMatchPattern: ["src/schema/**", "src/engine/**", "src/ai/**", "src/stacks/**
 A stack is a JSON description of an app. A fixed engine draws it. The AI writes stacks, never code.
 
 ## Shape
-- `schemaVersion` (number), `name`, `version`, optional `forkedFrom { name, version }`.
+- `schemaVersion` (number), `name`, `version`, optional `forkedFrom { name, version, from? }`. `from` holds the next ancestor with the same shape, up to 10 levels. Old single-level values stay valid. The chain survives backups, share links and copies.
 - `collections`: map of collection name to `{ fields: Field[] }`.
 - `cards`: ordered list of `{ id, title, components: Component[] }`. The first card is home.
 - `questions`: saved questions `{ id, label, from, where?, sort?, total? }`.
 - `settings`: optional shop details (name, currency, WhatsApp number, bill note).
-- `storefront` (optional): shop details, `themeId` (non-empty string, at most 100 characters) and up to 50 products.
+- `storefront` (optional): shop details, `themeId` (non-empty string, at most 100 characters), up to 50 products and optional `copyPermission` (boolean). Absent means false. Only an owner switch at publish turns it on.
 - Product `imageId` (optional): 22 to 64 characters from `A-Z a-z 0-9 _ -`, generated from at least 16 Web Crypto bytes. It links to a row in the `images` table. URLs and `data:` strings are rejected. The photo itself is never in the stack JSON.
 ## Storefront themes
 - Canonical theme ids: `classic`, `modern`, `cafe`, `street`, `dark`.
@@ -48,4 +48,9 @@ A stack is a JSON description of an app. A fixed engine draws it. The AI writes 
 ## Migrations
 - Bump `schemaVersion` when the shape changes and add a migration in `src/schema/migrations.ts`.
 - Older stacks are migrated forward on load.
-- Current `schemaVersion` is 3 (`CURRENT_SCHEMA_VERSION`). Version 3 rewrites a legacy `storefront.themeId` to its canonical id and changes nothing else.
+- Current `schemaVersion` is 4 (`CURRENT_SCHEMA_VERSION`). Version 3 rewrites a legacy `storefront.themeId` to its canonical id and changes nothing else. Version 4 allows the `forkedFrom` chain and `storefront.copyPermission` and only stamps the version.
+
+## Rewind
+- Restoring a version makes the stored stack deeply equal to that version's snapshot, in one transaction.
+- A restore adds one new version row (restore patch and its inverse) so Undo undoes it. It never deletes newer versions, so forward history stays reachable.
+- A restore leaves records, orders, the publication and the image store unchanged.

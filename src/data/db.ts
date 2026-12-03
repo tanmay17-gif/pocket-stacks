@@ -1,5 +1,6 @@
 import Dexie from 'dexie'
 import { z } from 'zod'
+import type { Order } from '../storefront/api/contract'
 import {
   ComponentSchema,
   FieldSchema,
@@ -53,6 +54,8 @@ export type Patch =
       product: Product
       previous: Product
     }
+  // Rewind (REQ-15.7): replaces the whole Stack. Its inverse swaps `stack` and `previous`.
+  | { type: 'restoreStack'; stack: Stack; previous: Stack }
 
 // ── Row interfaces (DS-DB) ───────────────────────────────────────────────────
 
@@ -105,6 +108,21 @@ export interface ImageRow {
   createdAt: string // ISO 8601
 }
 
+export interface AlertLedgerRow {
+  orderId: string // primary key
+  shopId: string // Published_Shop's stackId
+  raisedAt: string // ISO 8601
+}
+
+/** Latest orders of one Published_Shop, written by the polling tab and read by the others (11.12). */
+export interface OrderCacheRow {
+  stackId: string // primary key
+  orders: Order[]
+  updatedAt: string // ISO 8601
+  /** The Owner_Token was rejected: tabs show the re-publish message (Requirement 11.8). */
+  authRejected?: boolean
+}
+
 export interface SettingRow {
   key: string
   value: string
@@ -129,6 +147,8 @@ export class PocketStacksDB extends Dexie {
   settings!: Dexie.Table<SettingRow, string>
   publications!: Dexie.Table<PublicationRow, string>
   images!: Dexie.Table<ImageRow, string>
+  alertLedger!: Dexie.Table<AlertLedgerRow, string>
+  orderCache!: Dexie.Table<OrderCacheRow, string>
 
   constructor(name = 'PocketStacksDB') {
     super(name)
@@ -151,6 +171,14 @@ export class PocketStacksDB extends Dexie {
     // existing tables are untouched, so no upgrade callback is needed.
     this.version(3).stores({
       images: '&id, stackId',
+    })
+    // Adds the alertLedger table (one row per order already alerted). Additive, no upgrade needed.
+    this.version(4).stores({
+      alertLedger: '&orderId, shopId, raisedAt',
+    })
+    // Adds the orderCache table (shared poll results for other tabs). Additive, not part of backups.
+    this.version(5).stores({
+      orderCache: '&stackId',
     })
   }
 }
@@ -217,6 +245,11 @@ export const PatchSchema: z.ZodType<Patch> = z.discriminatedUnion('type', [
     productId: z.string(),
     product: ProductSchema,
     previous: ProductSchema,
+  }),
+  z.object({
+    type: z.literal('restoreStack'),
+    stack: StackSchema,
+    previous: StackSchema,
   }),
 ])
 

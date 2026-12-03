@@ -100,6 +100,8 @@ describe('WCAG contrast of required pairs', () => {
       ['border on bg', v['--ps-color-border'], v['--ps-color-bg'], 3],
       ['focus outline (primary) on surface', v['--ps-color-primary'], v['--ps-color-surface'], 3],
       ['focus outline (primary) on bg', v['--ps-color-primary'], v['--ps-color-bg'], 3],
+      ['hero text', v['--ps-hero-text'], v['--ps-hero-bg'], 4.5],
+      ['hero button', v['--ps-hero-on-accent'], v['--ps-hero-accent'], 4.5],
       ['large heading text on bg', v['--ps-color-text'], v['--ps-color-bg'], 3],
     ]
     it(`${t.id} meets every required ratio`, () => {

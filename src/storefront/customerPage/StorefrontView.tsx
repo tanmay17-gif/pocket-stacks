@@ -1,8 +1,9 @@
-import type { ReactNode } from 'react'
+import { useRef, type ReactNode } from 'react'
 import type { Storefront } from '../../schema/stack'
 import { photoBoxOf, resolveTheme } from '../theme/themes'
 import type { CartLine } from './cart'
 import { groupByCategory } from './groupByCategory'
+import { ShopHero } from './ShopHero'
 import { ProductCard, type PhotoSource } from './ProductCard'
 
 /** Header and product list of a storefront. Reused by Theme_Preview with a draft and local photo addresses. */
@@ -11,26 +12,33 @@ export function StorefrontView({
   cart,
   onCartChange,
   photo,
+  embedded = false,
   children,
 }: {
   storefront: Storefront
   cart: CartLine[]
   onCartChange: (cart: CartLine[]) => void
   photo: PhotoSource
+  /** Embedded in another page (the landing Theme_Showcase): headings are `h3`, so the host page keeps its one `h1`. */
+  embedded?: boolean
   /** Extra content under the header, such as the "Track my last order" button. */
   children?: ReactNode
 }) {
+  const productsRef = useRef<HTMLDivElement>(null)
   const box = photoBoxOf(resolveTheme(storefront.themeId))
   return (
     <>
-      <header className="ps-header">
-        <h1>{storefront.shopName}</h1>
-        {storefront.tagline && <p className="ps-tagline">{storefront.tagline}</p>}
-      </header>
+      <ShopHero
+        storefront={storefront}
+        photo={photo}
+        embedded={embedded}
+        onOrder={() => productsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+      />
+      <div className="ps-shop" ref={productsRef}>
       {children}
       {groupByCategory(storefront.products).map((g) => (
         <section key={g.category} className="ps-category" aria-label={g.category}>
-          <h2>{g.category}</h2>
+          {embedded ? <h3 className="ps-category__title">{g.category}</h3> : <h2>{g.category}</h2>}
           <ul className="ps-grid">
             {g.products.map((p) => (
               <ProductCard
@@ -46,6 +54,7 @@ export function StorefrontView({
           </ul>
         </section>
       ))}
+      </div>
     </>
   )
 }

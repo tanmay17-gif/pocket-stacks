@@ -71,6 +71,7 @@ export const ROUTE_TEMPLATES = [
   'PUT /storefronts/:slug',
   'DELETE /storefronts/:slug',
   'GET /storefronts/:slug',
+  'GET /storefronts/:slug/copy',
   'POST /storefronts/:slug/orders',
   'GET /storefronts/:slug/orders',
   'GET /storefronts/:slug/orders/:orderId',
@@ -86,6 +87,7 @@ export function matchRoute(method: string, path: string): { routed: Routed; para
     { method: 'PUT', re: new RegExp(`^/storefronts/${SLUG_SEG}$`), route: 'PUT /storefronts/:slug', limit: BODY_LIMITS.publish },
     { method: 'DELETE', re: new RegExp(`^/storefronts/${SLUG_SEG}$`), route: 'DELETE /storefronts/:slug', limit: BODY_LIMITS.other },
     { method: 'GET', re: new RegExp(`^/storefronts/${SLUG_SEG}$`), route: 'GET /storefronts/:slug', limit: BODY_LIMITS.other },
+    { method: 'GET', re: new RegExp(`^/storefronts/${SLUG_SEG}/copy$`), route: 'GET /storefronts/:slug/copy', limit: BODY_LIMITS.other },
     { method: 'POST', re: new RegExp(`^/storefronts/${SLUG_SEG}/orders$`), route: 'POST /storefronts/:slug/orders', limit: BODY_LIMITS.orderCreate },
     { method: 'GET', re: new RegExp(`^/storefronts/${SLUG_SEG}/orders$`), route: 'GET /storefronts/:slug/orders', limit: BODY_LIMITS.other },
     { method: 'GET', re: new RegExp(`^/storefronts/${SLUG_SEG}/orders/${SLUG_SEG}$`), route: 'GET /storefronts/:slug/orders/:orderId', limit: BODY_LIMITS.other },
@@ -312,6 +314,9 @@ export function createHandler(deps: HandlerDeps) {
           break
         case 'GET /storefronts/:slug':
           result = await service.getPublicStorefront(a!)
+          break
+        case 'GET /storefronts/:slug/copy':
+          result = await service.getCopyPayload(a!)
           break
         case 'POST /storefronts/:slug/orders':
           result = await service.createOrder(a!, body, ip)

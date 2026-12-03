@@ -1,5 +1,5 @@
 import { StackSchema, type Stack } from '../schema/stack'
-import type { Patch, PocketStacksDB } from './db'
+import type { Patch, PocketStacksDB, StackVersionRow } from './db'
 import {
   addVersion,
   deleteVersion,
@@ -126,6 +126,9 @@ export function applyPatchToStack(stack: Stack, patch: Patch): Stack {
       products[i] = patch.product
       break
     }
+    case 'restoreStack': {
+      return structuredClone(patch.stack)
+    }
     default: {
       const exhaustive: never = patch
       throw new Error(`Unknown patch: ${JSON.stringify(exhaustive)}`)
@@ -188,12 +191,35 @@ export async function undoLastPatch(
 }
 
 /**
- * Restores a stack to the state at `targetVersionId` (REQ-5.5). Applies the
- * inverse patches of every version newer than the target, newest first, to a
- * deep copy, validates the result, then atomically saves the stack and
- * bulk-deletes the applied version rows. The target version row itself is
- * kept, and its own patch stays applied. Throws if the target is not found
- * for this stack; on any failure the transaction aborts and nothing changes.
+ * Pure: the Stack as it stood right after `targetVersionId` was applied (REQ-15.4).
+ * Folds the inverse patches of every version newer than the target, newest first,
+ * onto a deep copy of `stack`. `versions` must be newest first. Throws if the
+ * target is not in `versions`. The result is not schema-validated.
+ * Shared by the Rewind preview and `restoreToVersion`.
+ */
+export function buildVersionSnapshot(
+  stack: Stack,
+  versions: readonly StackVersionRow[],
+  targetVersionId: string,
+): Stack {
+  const targetIndex = versions.findIndex((v) => v.id === targetVersionId)
+  if (targetIndex < 0) throw new Error(`Version not found: ${targetVersionId}`)
+
+  let current: Stack = structuredClone(stack)
+  for (const version of versions.slice(0, targetIndex)) {
+    current = applyPatchToStack(current, version.inversePatch)
+  }
+  return current
+}
+
+/**
+ * Restores a stack to the state at `targetVersionId` (REQ-15.5). Builds the
+ * snapshot with `buildVersionSnapshot`, validates it, then in one transaction
+ * saves the stack and adds one version row holding a restoreStack patch and its
+ * inverse (REQ-15.7). Every existing version row is kept (REQ-15.6), so the owner
+ * can rewind forward. Records, Orders, the Publication and images are not
+ * touched (REQ-15.8). Restoring to the newest version is a no-op. Throws if the
+ * target is not found; on any failure the transaction aborts and nothing changes.
  */
 export async function restoreToVersion(
   stackId: string,
@@ -204,21 +230,27 @@ export async function restoreToVersion(
     const versions = await getVersionsForStack(db, stackId) // newest first
     const targetIndex = versions.findIndex((v) => v.id === targetVersionId)
     if (targetIndex < 0) throw new Error(`Version not found: ${targetVersionId}`)
-
-    const newer = versions.slice(0, targetIndex)
-    if (newer.length === 0) return
+    if (targetIndex === 0) return
 
     const row = await getStack(db, stackId)
     if (!row) throw new Error(`Stack not found: ${stackId}`)
 
-    let current: Stack = row.stack
-    for (const version of newer) {
-      current = applyPatchToStack(current, version.inversePatch)
-    }
-    const restored = StackSchema.parse(current)
+    const restored = StackSchema.parse(
+      buildVersionSnapshot(row.stack, versions, targetVersionId),
+    )
 
+    // Sorting is by createdAt, so the new row must be strictly newer than all others.
+    const newest = versions[0]!.createdAt
+    let createdAt = new Date().toISOString()
+    if (createdAt <= newest) createdAt = new Date(Date.parse(newest) + 1).toISOString()
+
+    await addVersion(db, {
+      stackId,
+      patch: { type: 'restoreStack', stack: restored, previous: row.stack },
+      inversePatch: { type: 'restoreStack', stack: row.stack, previous: restored },
+      createdAt,
+    })
     await saveStack(db, { ...row, stack: restored })
-    await db.stackVersions.bulkDelete(newer.map((v) => v.id))
   })
   await collectGarbage(db, stackId)
 }

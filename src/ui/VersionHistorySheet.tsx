@@ -1,7 +1,15 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { PocketStacksDB, StackVersionRow } from '../data/db'
 import { getVersionsForStack } from '../data/repositories/stackVersionsRepo'
-import { restoreToVersion, undoLastPatch } from '../data/versionHistory'
+import { getStack } from '../data/repositories/stacksRepo'
+import { getImage } from '../photos/imageStore'
+import type { Stack } from '../schema/stack'
+import {
+  buildVersionSnapshot,
+  restoreToVersion,
+  undoLastPatch,
+} from '../data/versionHistory'
+import { RewindSlider, stepText, type RewindStep } from './RewindSlider'
 
 export interface VersionHistorySheetProps {
   stackId: string
@@ -9,24 +17,111 @@ export interface VersionHistorySheetProps {
   onClose: () => void
 }
 
-/** DS-HIST: bottom sheet listing a stack's versions, newest first (REQ-5.4). */
+const previewCss = `
+.rewind-preview { transition: opacity 120ms; }
+@media (prefers-reduced-motion: reduce) { .rewind-preview { transition: none; } }
+`
+
+/** Product picture; falls back to the emoji when the Image_Row is missing (REQ-15.10). */
+function ProductThumb({
+  db,
+  imageId,
+  emoji,
+}: {
+  db: PocketStacksDB
+  imageId: string | undefined
+  emoji: string | undefined
+}) {
+  const [url, setUrl] = useState<string | null>(null)
+  useEffect(() => {
+    let revoked = false
+    let made: string | null = null
+    if (imageId) {
+      void getImage(db, imageId)
+        .then((row) => {
+          if (revoked || !row) return
+          made = URL.createObjectURL(row.blob)
+          setUrl(made)
+        })
+        .catch(() => undefined)
+    }
+    return () => {
+      revoked = true
+      if (made) URL.revokeObjectURL(made)
+    }
+  }, [db, imageId])
+  if (url) {
+    return <img src={url} alt="" width={32} height={32} style={{ objectFit: 'cover' }} />
+  }
+  return (
+    <span aria-hidden="true" style={{ width: 32, textAlign: 'center' }}>
+      {emoji ?? '🛍️'}
+    </span>
+  )
+}
+
+/** Read-only Rewind_Preview of one Version_Snapshot (REQ-15.3). Exported for render tests. */
+export function RewindPreview({ stack, db }: { stack: Stack; db: PocketStacksDB }) {
+  const products = stack.storefront?.products ?? []
+  return (
+    <div
+      className="rewind-preview"
+      aria-label="Preview of this version"
+      style={{ border: '2px solid #000', padding: 8, marginTop: 8 }}
+    >
+      <style>{previewCss}</style>
+      <p className="font-pixel" style={{ margin: '0 0 4px' }}>
+        {stack.name}
+      </p>
+      <ul style={{ margin: 0, paddingLeft: 20, fontSize: 16 }}>
+        {stack.cards.map((c) => (
+          <li key={c.id}>{c.title}</li>
+        ))}
+      </ul>
+      {products.length > 0 && (
+        <ul style={{ listStyle: 'none', margin: '8px 0 0', padding: 0, fontSize: 16 }}>
+          {products.map((p) => (
+            <li key={p.id} style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+              <ProductThumb key={p.imageId ?? 'none'} db={db} imageId={p.imageId} emoji={p.emoji} />
+              <span>{p.name}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}
+
+/** DS-HIST: bottom sheet with the Rewind_Slider over a stack's versions (REQ-5.4, REQ-15). */
 export function VersionHistorySheet({
   stackId,
   db,
   onClose,
 }: VersionHistorySheetProps) {
-  const [versions, setVersions] = useState<StackVersionRow[]>([])
+  const [versions, setVersions] = useState<StackVersionRow[]>([]) // newest first
+  const [stack, setStack] = useState<Stack | null>(null)
+  const [selected, setSelected] = useState<number | null>(null) // null = current
   const [error, setError] = useState<string | null>(null)
 
   const reload = useCallback(async () => {
-    setVersions(await getVersionsForStack(db, stackId))
+    const [rows, stackRow] = await Promise.all([
+      getVersionsForStack(db, stackId),
+      getStack(db, stackId),
+    ])
+    setVersions(rows)
+    setStack(stackRow?.stack ?? null)
+    setSelected(null)
   }, [db, stackId])
 
   useEffect(() => {
     let cancelled = false
-    void getVersionsForStack(db, stackId).then((rows) => {
-      if (!cancelled) setVersions(rows)
-    })
+    void Promise.all([getVersionsForStack(db, stackId), getStack(db, stackId)]).then(
+      ([rows, stackRow]) => {
+        if (cancelled) return
+        setVersions(rows)
+        setStack(stackRow?.stack ?? null)
+      },
+    )
     return () => {
       cancelled = true
     }
@@ -37,10 +132,35 @@ export function VersionHistorySheet({
     try {
       await op()
       await reload()
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Something went wrong')
+    } catch {
+      setError('Could not restore. Nothing was changed.')
     }
   }
+
+  // Oldest first, current Stack at the right end (REQ-15.1).
+  const steps = useMemo<RewindStep[]>(
+    () => [
+      ...[...versions]
+        .reverse()
+        .map((v) => ({ versionId: v.id, createdAt: v.createdAt, patch: v.patch })),
+      { versionId: null, createdAt: null, patch: null },
+    ],
+    [versions],
+  )
+  const currentIndex = steps.length - 1
+  const index = selected === null ? currentIndex : Math.min(selected, currentIndex)
+  const step = steps[index]
+  const empty = versions.length === 0
+
+  const snapshot = useMemo<Stack | null>(() => {
+    if (!stack || !step) return null
+    if (step.versionId === null) return stack
+    try {
+      return buildVersionSnapshot(stack, versions, step.versionId)
+    } catch {
+      return null
+    }
+  }, [stack, versions, step])
 
   return (
     <div
@@ -97,31 +217,34 @@ export function VersionHistorySheet({
         </p>
       )}
 
-      {versions.length === 0 ? (
-        <p style={{ fontSize: 16 }}>No changes yet.</p>
+      <RewindSlider
+        steps={steps}
+        value={index}
+        onChange={setSelected}
+        disabled={empty}
+      />
+
+      {empty ? (
+        <p style={{ fontSize: 16 }}>Nothing to rewind. No changes yet.</p>
       ) : (
-        <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
-          {versions.map((v) => (
-            <li key={v.id} style={{ marginBottom: 8 }}>
-              <button
-                type="button"
-                className="retro-btn"
-                style={{
-                  width: '100%',
-                  minHeight: 44,
-                  textAlign: 'left',
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  gap: 8,
-                }}
-                onClick={() => void run(() => restoreToVersion(stackId, v.id, db))}
-              >
-                <span style={{ fontSize: 16 }}>{v.patch.type}</span>
-                <span style={{ fontSize: 16 }}>{v.createdAt}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
+        step && (
+          <>
+            <p style={{ fontSize: 16, margin: '4px 0' }}>{stepText(step)}</p>
+            {snapshot && <RewindPreview stack={snapshot} db={db} />}
+            <button
+              type="button"
+              className="retro-btn"
+              style={{ minHeight: 44, marginTop: 8, width: '100%' }}
+              disabled={step.versionId === null}
+              onClick={() => {
+                const id = step.versionId
+                if (id !== null) void run(() => restoreToVersion(stackId, id, db))
+              }}
+            >
+              Restore this version
+            </button>
+          </>
+        )
       )}
     </div>
   )

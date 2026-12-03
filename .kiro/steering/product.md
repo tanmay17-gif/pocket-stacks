@@ -17,7 +17,9 @@ It revives the 1980s idea of personal apps made of "cards" grouped into "stacks"
 - The AI is used only while building or editing a stack. Everything else works with no internet.
 - Never add a network call to normal use: no sync, no login, no analytics, no telemetry.
 - One exception: published storefronts, the photos of products on a published storefront, and customer orders may be stored in the cloud (DynamoDB). Photos are deleted from the cloud when the owner unpublishes. Everything else (stacks, records, bills, backups, version history, AI prompts) stays on the device. The AI never receives photos.
-- Publishing is always an explicit owner action with a confirmation that lists what becomes public. The only background network call allowed is the orders poll for a stack that has a published storefront.
+- Publishing is always an explicit owner action with a confirmation that lists what becomes public. The only background network call allowed is the orders poll. The Orders_Poller may run for every Published_Shop of the device, not only the open one.
+- Order alerts work only while the app is open. The app says so in plain words and never claims otherwise. There is no push service and no background sync.
+- The customer page may show a WhatsApp link (WhatsApp_Handoff) after an order. The customer taps it and sends the message. The app never sends one.
 - Customers open a storefront link with no install and no login. No payments are handled in the app.
 - WhatsApp delivery is handed to the phone's share menu or a `wa.me` link. The app never sends messages itself.
 - Voice input is only for building. Typing must always work as a fallback.
@@ -34,9 +36,13 @@ It revives the 1980s idea of personal apps made of "cards" grouped into "stacks"
 6. WhatsApp: share a whole stack by link, customer order form with order-code import, PDF bills and reminders.
 7. Two polished starter stacks: Tailor Tracker and Quiz Maker.
 8. Live storefront: the owner taps Publish, gets a mini-website link and QR code to share on WhatsApp. Customers browse, add to cart and order. The owner sees the order in the app and the customer sees status changes on the same link.
-9. Landing page: first-time visitors see a headline, a build box with a microphone, example chips, a gallery of four ready-made businesses (café, tailor, salon, grocery), three steps and a privacy note. Returning users see their apps first.
+9. Modern landing page: first-time visitors see a full-colour, responsive page with a sticky header, a hero with a build box (microphone and example chips) and an animated phone mockup, a theme showcase built from the real storefront components, a gallery of four ready-made businesses (café, tailor, salon, grocery), three steps, a "why" section, a short story about 1980s personal card software, and a privacy note. Returning users see their apps first.
 10. Storefront themes: five themes (Classic 1-bit, Modern Clean, Warm Café, Bold Street, Dark Pro) with a live preview in SHOP. The AI picks a theme and can change it by chat.
 11. Product photos: one optional photo per product, resized and compressed on the device, stored in IndexedDB, uploaded only when the product is published. Emoji stays as the fallback.
+12. Order alerts: a badge, a page title count and a toast for new orders from every screen and every published shop. Sound, vibration and system notifications are opt-in and off by default. Alerts need the app open.
+13. Tell the shop on WhatsApp: after an order, the customer page offers a `wa.me` link to the shop number with the order summary. The customer sends it.
+14. Make it mine: a shared app or a published shop (when the owner allows it) becomes a private copy with structure and products only. The app shows the family line.
+15. Rewind slider: slide through version history and restore any version exactly.
 
 ## Naming and legal
 - Never use the name of the 1987 product that inspired the card-and-stack idea in code, UI, assets, docs, hooks or store text. It is a trademark. Tests that scan for it build the name from parts.

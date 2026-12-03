@@ -1,7 +1,9 @@
 import { liveQuery } from 'dexie'
 import { useEffect, useMemo, useState } from 'react'
 import { db } from '../data/db'
-import type { RecordRow } from '../data/db'
+import type { RecordRow, StackRow } from '../data/db'
+import { listStacks } from '../data/repositories/stacksRepo'
+import { FamilyLine } from './FamilyLine'
 import { buildReminderLink, computeDashboardFigures } from '../storefront/homeDashboard'
 
 const TAP: React.CSSProperties = {
@@ -35,11 +37,21 @@ function useAllRecords(): RecordRow[] {
   return rows
 }
 
+function useAllStacks(): StackRow[] {
+  const [rows, setRows] = useState<StackRow[]>([])
+  useEffect(() => {
+    const sub = liveQuery(() => listStacks(db)).subscribe({ next: setRows })
+    return () => sub.unsubscribe()
+  }, [])
+  return rows
+}
+
 const cell: React.CSSProperties = { border: '2px solid #000', padding: 8, flex: '1 1 90px', minWidth: 0 }
 
 /** Home_Dashboard section (Requirements 8.1, 8.2, 8.3, 8.5, 8.8). Reads local data only. */
 export function HomeDashboard() {
   const records = useAllRecords()
+  const copies = useAllStacks().filter((r) => r.stack.forkedFrom !== undefined)
   const today = todayString()
   const figures = useMemo(() => computeDashboardFigures(records, today), [records, today])
   const unpaid = useMemo(() => records.filter(isUnpaid), [records])
@@ -60,6 +72,16 @@ export function HomeDashboard() {
           <strong className="font-pixel">{money(figures.unpaidTotalMinorUnits)}</strong>
         </div>
       </div>
+      {copies.length > 0 && (
+        <ul aria-label="Copies" style={{ listStyle: 'none', margin: '0 0 8px', padding: 0 }}>
+          {copies.map((r) => (
+            <li key={r.id}>
+              <span className="font-body">{r.name}</span>
+              <FamilyLine forkedFrom={r.stack.forkedFrom} />
+            </li>
+          ))}
+        </ul>
+      )}
       {unpaid.length > 0 && (
         <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
           {unpaid.map((r) => {

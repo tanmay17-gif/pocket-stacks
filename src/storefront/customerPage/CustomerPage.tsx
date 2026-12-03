@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { buildCopyLink } from '../../copy/copyLink'
 import type { Storefront } from '../../schema/stack'
 import { OrderIdSchema } from '../api/contract'
 import { fetchPublicStorefront, ShopNotFoundError } from '../api/storefrontClient'
@@ -99,6 +100,7 @@ export function CustomerPage() {
         <TrackingPage
           slug={slug}
           orderId={trackingId}
+          storefront={load.kind === 'ready' ? load.storefront : null}
           onBack={() => {
             setAddress(slug, null)
             setTrackingId(null)
@@ -119,6 +121,13 @@ export function CustomerPage() {
             onCartChange={setCart}
             photo={{ kind: 'api', slug }}
           >
+            {storefront.copyPermission === true && (
+              <p>
+                <a className="ps-btn ps-btn--secondary" href={buildCopyLink(window.location.origin + window.location.pathname, slug)}>
+                  Make it mine
+                </a>
+              </p>
+            )}
             {remembered && (
               <p>
                 <button

@@ -119,6 +119,7 @@ Resources:
           Type: HttpApi
           Properties:
             ApiId: !Ref StorefrontHttpApi
+            # One proxy route covers every storefront path, including GET /storefronts/{slug}/copy.
             Path: /{proxy+}
             Method: ANY
 
