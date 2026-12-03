@@ -72,17 +72,19 @@ export function PhotoField({ db, stackId, productName, imageId, photoUrl, onChan
   }
 
   return (
-    <div data-photo-field="" style={{ marginTop: 10 }}>
+    <div data-photo-field="" style={{ marginBottom: 10 }}>
+      {imageId !== undefined && photoUrl !== undefined ? (
+        <img
+          src={photoUrl}
+          alt={productName ? `Photo of ${productName}` : 'Product photo'}
+          style={{ display: 'block', width: '100%', height: 160, objectFit: 'contain', border: '2px solid #000', background: '#fff', marginBottom: 8 }}
+        />
+      ) : (
+        <p style={{ border: '2px dashed #000', padding: 12, margin: '0 0 8px', textAlign: 'center', fontSize: 14 }}>
+          No photo yet. Add one so customers can see this item.
+        </p>
+      )}
       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
-        {imageId !== undefined && photoUrl !== undefined && (
-          <img
-            src={photoUrl}
-            alt={productName ? `Photo of ${productName}` : 'Product photo'}
-            width={44}
-            height={44}
-            style={{ width: 44, height: 44, objectFit: 'cover', border: '2px solid #000' }}
-          />
-        )}
         <button type="button" className="retro-btn" style={BTN} disabled={busy} onClick={() => takeRef.current?.click()}>
           Take photo
         </button>

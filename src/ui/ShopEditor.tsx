@@ -218,6 +218,18 @@ export function ShopEditor({ stack, stackId, db, onSaved, onClose }: ShopEditorP
         {draft.products.length === 0 && <p style={{ margin: '0 0 8px' }}>No products yet. Add your first one.</p>}
         {draft.products.map((p, i) => (
           <section key={p.id} style={PANEL} aria-label={`Product ${i + 1}`}>
+            <PhotoField
+              db={db}
+              stackId={stackId}
+              productName={p.name}
+              imageId={p.imageId}
+              photoUrl={p.imageId === undefined ? undefined : photos.get(p.imageId)}
+              onChange={(imageId) => setDraft((d) => ({ ...d, products: d.products.map((q) => {
+                if (q.id !== p.id) return q
+                const { imageId: _old, ...rest } = q
+                return imageId === undefined ? rest : { ...rest, imageId }
+              }) }))}
+            />
             <div style={{ display: 'flex', gap: 8 }}>
               <div style={{ width: 72, flex: 'none' }}>
                 <Field label="Emoji">
@@ -273,18 +285,6 @@ export function ShopEditor({ stack, stackId, db, onSaved, onClose }: ShopEditorP
                 <input id={id} style={INPUT} value={p.description} maxLength={300} onChange={(e) => setProduct(p.id, { description: e.target.value })} />
               )}
             </Field>
-            <PhotoField
-              db={db}
-              stackId={stackId}
-              productName={p.name}
-              imageId={p.imageId}
-              photoUrl={p.imageId === undefined ? undefined : photos.get(p.imageId)}
-              onChange={(imageId) => setDraft((d) => ({ ...d, products: d.products.map((q) => {
-                if (q.id !== p.id) return q
-                const { imageId: _old, ...rest } = q
-                return imageId === undefined ? rest : { ...rest, imageId }
-              }) }))}
-            />
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: 10 }}>
               <button
                 type="button"
