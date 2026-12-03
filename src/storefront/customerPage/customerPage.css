@@ -73,18 +73,53 @@
   flex-direction: column;
   gap: var(--ps-space-2);
   padding: var(--ps-space-3);
+  border: var(--ps-border-width) solid var(--ps-color-border);
   border-radius: var(--ps-radius-md);
   background: var(--ps-color-surface);
   box-shadow: var(--ps-shadow-card);
   min-width: 0;
+  animation: ps-rise var(--ps-dur-base) ease-out both;
 }
 
 .ps-card--unavailable {
   color: var(--ps-color-disabled);
 }
 
+.ps-card__media,
+.ps-card__photo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 100%;
+  max-width: var(--ps-photo-w);
+  height: auto;
+  aspect-ratio: var(--ps-photo-w) / var(--ps-photo-h);
+  border-radius: var(--ps-radius-sm);
+  background: var(--ps-color-bg);
+}
+
+.ps-card__photo {
+  object-fit: cover;
+}
+
 .ps-card__emoji {
   font-size: var(--ps-font-size-xl);
+}
+
+.ps-card__placeholder {
+  width: 50%;
+  height: 50%;
+  border: var(--ps-border-width) solid var(--ps-color-border);
+  border-radius: var(--ps-radius-pill);
+}
+
+.ps-card__body {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  gap: var(--ps-space-2);
+  min-width: 0;
 }
 
 .ps-card__name {
@@ -118,10 +153,11 @@
 }
 
 .ps-btn {
+  transition: opacity var(--ps-dur-fast) ease-out;
   min-height: var(--ps-tap-min);
   min-width: var(--ps-tap-min);
   padding: 0 var(--ps-space-4);
-  border: thin solid var(--ps-color-primary);
+  border: var(--ps-border-width) solid var(--ps-color-primary);
   border-radius: var(--ps-radius-md);
   background: var(--ps-color-primary);
   color: var(--ps-color-on-primary);
@@ -142,8 +178,12 @@
   cursor: not-allowed;
 }
 
-.ps-btn:focus-visible,
-.ps-input:focus-visible {
+.ps-btn:active:not(:disabled),
+.ps-bar__btn:active {
+  opacity: 0.8;
+}
+
+.ps-root :focus-visible {
   outline: medium solid var(--ps-color-primary);
   outline-offset: var(--ps-space-1);
 }
@@ -237,7 +277,7 @@
   gap: var(--ps-space-2);
   align-items: center;
   padding: var(--ps-space-2) 0;
-  border-bottom: thin solid var(--ps-color-border);
+  border-bottom: var(--ps-border-width) solid var(--ps-color-border);
 }
 
 .ps-line__name {
@@ -277,7 +317,7 @@
   width: 100%;
   min-height: var(--ps-tap-min);
   padding: var(--ps-space-2) var(--ps-space-3);
-  border: thin solid var(--ps-color-border);
+  border: var(--ps-border-width) solid var(--ps-color-border);
   border-radius: var(--ps-radius-md);
   background: var(--ps-color-bg);
   color: var(--ps-color-text);
@@ -318,7 +358,7 @@
 .ps-timeline__step {
   flex: 1 1 var(--ps-tap-min);
   padding: var(--ps-space-2) var(--ps-space-3);
-  border: thin solid var(--ps-color-border);
+  border: var(--ps-border-width) solid var(--ps-color-border);
   border-radius: var(--ps-radius-pill);
   background: var(--ps-color-surface);
   color: var(--ps-color-text-muted);
@@ -346,7 +386,7 @@
 .ps-cancelled {
   margin: var(--ps-space-4) 0;
   padding: var(--ps-space-3);
-  border: thin solid var(--ps-color-danger);
+  border: var(--ps-border-width) solid var(--ps-color-danger);
   border-radius: var(--ps-radius-md);
   color: var(--ps-color-danger);
   font-weight: 600;
@@ -357,4 +397,80 @@
   margin: var(--ps-space-4) 0 0;
   padding: 0;
   list-style: none;
+}
+
+/* Layout and header style come from the theme's own settings (data-layout, data-header), never from its id. */
+.ps-root[data-layout='list'] .ps-grid {
+  grid-template-columns: 1fr;
+}
+
+.ps-root[data-layout='list'] .ps-card {
+  flex-direction: row;
+  align-items: flex-start;
+}
+
+.ps-root[data-layout='list'] .ps-card__media,
+.ps-root[data-layout='list'] .ps-card__photo {
+  width: var(--ps-photo-w);
+}
+
+.ps-root[data-header='centered'] .ps-header {
+  text-align: center;
+}
+
+.ps-root[data-header='banner'] .ps-header {
+  margin: calc(var(--ps-space-4) * -1) calc(var(--ps-space-4) * -1) 0;
+  padding: var(--ps-space-6) var(--ps-space-4);
+  background: var(--ps-color-primary);
+  color: var(--ps-color-on-primary);
+}
+
+.ps-root[data-header='banner'] .ps-tagline {
+  color: inherit;
+}
+
+.ps-root[data-header='split'] .ps-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--ps-space-2) var(--ps-space-4);
+  padding-bottom: var(--ps-space-2);
+  border-bottom: var(--ps-border-width) solid var(--ps-color-border);
+}
+
+.ps-root[data-header='split'] .ps-tagline {
+  margin: 0;
+}
+
+.ps-timeline__state {
+  display: block;
+  font-size: var(--ps-font-size-sm);
+  font-weight: 600;
+}
+
+/* Cards fade and rise once on first show. With a zero duration the final state shows (fill-mode both). */
+@keyframes ps-rise {
+  from {
+    opacity: 0;
+    transform: translateY(var(--ps-space-2));
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Theme variables sit in inline style, so a media query cannot zero them. Zero every duration here (REQ-5.9). */
+@media (prefers-reduced-motion: reduce) {
+  .ps-root,
+  .ps-root *,
+  .ps-root *::before,
+  .ps-root *::after {
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
+    transition-duration: 0s !important;
+    transition-delay: 0s !important;
+    scroll-behavior: auto !important;
+  }
 }

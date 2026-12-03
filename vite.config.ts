@@ -17,12 +17,13 @@ function originOf(url: string | undefined): string | null {
 /** Builds the Content Security Policy string. Unset API URLs add no origin (REQ-10.8). */
 export function buildCsp(storefrontApiUrl: string | undefined, aiApiUrl: string | undefined): string {
   const connect = ["'self'", originOf(storefrontApiUrl), originOf(aiApiUrl)].filter((o): o is string => o !== null)
+  const img = ["'self'", 'data:', 'blob:', originOf(storefrontApiUrl)].filter((o): o is string => o !== null)
   return [
     "default-src 'none'",
     "script-src 'self'",
     "style-src 'self' 'unsafe-inline'",
     `connect-src ${[...new Set(connect)].join(' ')}`,
-    "img-src 'self' data: blob:",
+    `img-src ${[...new Set(img)].join(' ')}`,
     "font-src 'self'",
     "manifest-src 'self'",
     "base-uri 'self'",

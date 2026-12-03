@@ -22,7 +22,7 @@ import {
   hasNoAvailableProducts,
 } from './publisher'
 import { savePublication } from './publicationStore'
-import { DEFAULT_THEME, THEMES, THEME_VAR_NAMES, resolveTheme } from './theme/themes'
+import { FALLBACK_THEME_ID, THEME_REGISTRY, THEME_VAR_NAMES, resolveTheme } from './theme/themes'
 
 const product = (id: string, available = true, price = 500) => ({
   id, name: id, description: '', priceMinorUnits: price, category: 'c', available,
@@ -153,10 +153,10 @@ describe('dashboard figures and reminder links (REQ-8.2, 8.3, 8.7)', () => {
 
 describe('themes (REQ-13.8, 13.10)', () => {
   it('falls back to the default for unknown ids', () => {
-    for (const id of ['nope', '', '__proto__', 'constructor']) expect(resolveTheme(id)).toBe(DEFAULT_THEME)
+    for (const id of ['nope', '', '__proto__', 'constructor']) expect(resolveTheme(id)).toBe(THEME_REGISTRY[FALLBACK_THEME_ID])
   })
   it('every theme defines every variable', () => {
-    for (const vars of Object.values(THEMES)) {
+    for (const { vars } of Object.values(THEME_REGISTRY)) {
       for (const name of THEME_VAR_NAMES) expect(vars[name]).toBeTruthy()
     }
   })

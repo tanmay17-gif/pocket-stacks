@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { MAX_REPAIR_ERRORS, MAX_REPAIR_ERROR_LENGTH, MAX_REPAIR_OUTPUT_LENGTH } from '../src/ai/repair.js'
+import { stripImageIds } from '../src/ai/requestShape.js'
 import { StackSchema } from '../src/schema/stack.js'
 import { buildSystemPrompt } from './promptFormat.js'
 import type { AIRequestBody } from './types.js'
@@ -45,6 +46,8 @@ export interface LambdaResult {
   statusCode: number
   headers: Record<string, string>
   body: string
+  /** Set on binary responses (product photos); `body` is then base64. */
+  isBase64Encoded?: boolean
 }
 
 // ---------------------------------------------------------------------------
@@ -59,7 +62,7 @@ export { buildSystemPrompt }
  */
 export function buildUserContent(body: AIRequestBody): string {
   const parts: string[] = [body.message]
-  if (body.mode === 'edit') parts.push(`Current stack JSON:\n${JSON.stringify(body.stack)}`)
+  if (body.mode === 'edit') parts.push(`Current stack JSON:\n${JSON.stringify(stripImageIds(body.stack))}`)
   if (body.repair) {
     parts.push(
       [

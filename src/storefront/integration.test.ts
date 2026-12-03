@@ -165,7 +165,7 @@ describe('infra/template.yaml', () => {
     const fn = block('StorefrontFunction')
     const actions = [...fn.matchAll(/^\s+- ((?:dynamodb|bedrock|s3|logs|iam|\*)[\w:*]*)$/gm)].map((m) => m[1])
     expect(actions.sort()).toEqual(
-      ['dynamodb:GetItem', 'dynamodb:PutItem', 'dynamodb:Query', 'dynamodb:UpdateItem'].sort(),
+      ['dynamodb:DeleteItem', 'dynamodb:GetItem', 'dynamodb:PutItem', 'dynamodb:Query', 'dynamodb:UpdateItem'].sort(),
     )
     expect(fn).toMatch(/Resource: !GetAtt OrderStoreTable\.Arn/)
     expect(fn).not.toMatch(/Resource:\s*'?\*'?\s*$/m)

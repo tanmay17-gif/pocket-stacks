@@ -14,7 +14,11 @@ import {
   type ProductDraft,
   type ShopDraft,
 } from '../storefront/shopEditor'
-import { THEMES } from '../storefront/theme/themes'
+import { resolveCanonicalThemeId } from '../storefront/theme/themes'
+import { getPublication } from '../storefront/publicationStore'
+import { PhotoField } from './PhotoField'
+import { ThemePicker } from './ThemePicker'
+import { ThemePreview, draftToPreviewStorefront, useLocalPhotoUrls } from './ThemePreview'
 
 export interface ShopEditorProps {
   stack: Stack
@@ -40,7 +44,6 @@ const INPUT: CSSProperties = {
 const LABEL: CSSProperties = { display: 'block', fontSize: 13, margin: '8px 0 2px' }
 const PANEL: CSSProperties = { background: '#fff', border: '2px solid #000', boxShadow: '3px 3px 0 #000', padding: 12, marginBottom: 12 }
 
-const THEME_LABELS: Record<string, string> = { default: 'Light', warm: 'Warm', dark: 'Dark' }
 
 function Field({ label, children }: { label: string; children: (id: string) => React.ReactNode }) {
   const id = useId()
@@ -64,6 +67,12 @@ export function ShopEditor({ stack, stackId, db, onSaved, onClose }: ShopEditorP
   const [errors, setErrors] = useState<string[]>([])
   const [busy, setBusy] = useState(false)
   const categoryListId = useId()
+  const previewStorefront = useMemo(() => draftToPreviewStorefront(draft), [draft])
+  const photoIds = useMemo(
+    () => [...new Set(previewStorefront.products.map((p) => p.imageId).filter((i): i is string => i !== undefined))],
+    [previewStorefront],
+  )
+  const photos = useLocalPhotoUrls(db, photoIds)
 
   useEffect(() => {
     const previous = document.body.style.overflow
@@ -113,7 +122,14 @@ export function ShopEditor({ stack, stackId, db, onSaved, onClose }: ShopEditorP
     setErrors([])
     try {
       await applyPatch(stackId, change.patch, change.inverse, db)
-      onSaved('Shop saved. Use HISTORY to undo. Tap PUBLISH to update your live shop.')
+      let message = 'Shop saved. Use HISTORY to undo. Tap PUBLISH to update your live shop.'
+      const themeChanged =
+        stack.storefront !== undefined &&
+        resolveCanonicalThemeId(stack.storefront.themeId) !== resolveCanonicalThemeId(result.storefront.themeId)
+      if (themeChanged && (await getPublication(db, stackId).catch(() => undefined))) {
+        message = 'Shop saved. The new theme goes live after your next Publish update. Use HISTORY to undo.'
+      }
+      onSaved(message)
       onClose()
     } catch {
       setErrors(['Could not save the shop. Nothing was changed.'])
@@ -183,17 +199,12 @@ export function ShopEditor({ stack, stackId, db, onSaved, onClose }: ShopEditorP
             )}
           </Field>
           <p style={{ fontSize: 13, margin: '4px 0 0' }}>Customers will see this number when you publish.</p>
-          <Field label="Theme">
-            {(id) => (
-              <select id={id} style={INPUT} value={draft.themeId} onChange={(e) => set('themeId', e.target.value)}>
-                {Object.keys(THEMES).map((t) => (
-                  <option key={t} value={t}>
-                    {THEME_LABELS[t] ?? t}
-                  </option>
-                ))}
-              </select>
-            )}
-          </Field>
+          <p style={{ ...LABEL, marginTop: 12 }}>
+            Theme
+          </p>
+          <ThemePicker value={draft.themeId} onChange={(id) => set('themeId', id)} />
+          <p style={{ ...LABEL, marginTop: 12 }}>Preview (not saved until you tap SAVE)</p>
+          <ThemePreview themeId={draft.themeId} draft={previewStorefront} photos={photos} />
         </section>
 
         <h3 className="font-pixel" style={{ margin: '0 0 8px', fontSize: '1rem' }}>
@@ -262,6 +273,18 @@ export function ShopEditor({ stack, stackId, db, onSaved, onClose }: ShopEditorP
                 <input id={id} style={INPUT} value={p.description} maxLength={300} onChange={(e) => setProduct(p.id, { description: e.target.value })} />
               )}
             </Field>
+            <PhotoField
+              db={db}
+              stackId={stackId}
+              productName={p.name}
+              imageId={p.imageId}
+              photoUrl={p.imageId === undefined ? undefined : photos.get(p.imageId)}
+              onChange={(imageId) => setDraft((d) => ({ ...d, products: d.products.map((q) => {
+                if (q.id !== p.id) return q
+                const { imageId: _old, ...rest } = q
+                return imageId === undefined ? rest : { ...rest, imageId }
+              }) }))}
+            />
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: 10 }}>
               <button
                 type="button"

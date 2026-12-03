@@ -1,15 +1,19 @@
 import { useEffect, useState } from 'react'
 import type { PocketStacksDB } from '../data/db'
 import { encodeQr } from '../engine/components/QrC'
-import type { Stack } from '../schema/stack'
+import { getImage } from '../photos/imageStore'
+import type { Stack, Storefront } from '../schema/stack'
+import { UnauthorizedError } from '../storefront/api/storefrontClient'
+import { PUBLISH_AGAIN_MESSAGE } from '../storefront/ordersInbox'
 import {
   buildPublishSummary,
   confirmPublish,
   confirmUnpublish,
   confirmUpdate,
   hasNoAvailableProducts,
+  uploadPhotosInUse,
 } from '../storefront/publisher'
-import { getPublication, type Publication } from '../storefront/publicationStore'
+import { getPublication, savePublication, type Publication } from '../storefront/publicationStore'
 import {
   UNPUBLISH_RESULT_MESSAGE,
   buildPublicLink,
@@ -40,6 +44,95 @@ function QrSvg({ value }: { value: string }) {
   )
 }
 
+export type PhotoRetryResult = { kind: 'done'; failedPhotoCount: number } | { kind: 'unauthorized' }
+
+/** Re-runs the photo uploads of a published shop and records what reached the server (REQ-11.9, 11.10). */
+export async function retryPhotoUpload(
+  db: PocketStacksDB,
+  stackId: string,
+  storefront: Storefront,
+): Promise<PhotoRetryResult> {
+  const publication = await getPublication(db, stackId)
+  if (!publication) return { kind: 'unauthorized' }
+  const previous = publication.uploadedImageIds ?? []
+  try {
+    const { uploadedImageIds, failedCount } = await uploadPhotosInUse(
+      db, publication.slug, publication.ownerToken, storefront, new Set(previous),
+    )
+    await savePublication(db, {
+      ...publication,
+      uploadedImageIds: [...new Set([...previous, ...uploadedImageIds])],
+    })
+    return { kind: 'done', failedPhotoCount: failedCount }
+  } catch (e) {
+    if (e instanceof UnauthorizedError) return { kind: 'unauthorized' }
+    throw e
+  }
+}
+
+function PhotoThumb({ db, imageId, name }: { db: PocketStacksDB; imageId: string; name: string }) {
+  const [url, setUrl] = useState<string | undefined>()
+  useEffect(() => {
+    let live = true
+    let created: string | undefined
+    void getImage(db, imageId)
+      .then((row) => {
+        if (!live || !row) return
+        created = URL.createObjectURL(row.blob)
+        setUrl(created)
+      })
+      .catch(() => undefined)
+    return () => {
+      live = false
+      if (created) URL.revokeObjectURL(created)
+    }
+  }, [db, imageId])
+  const box: React.CSSProperties = { width: 48, height: 48, border: '2px solid #000', objectFit: 'cover', background: '#eee' }
+  return url ? <img src={url} alt={name} width={48} height={48} style={box} /> : <span style={{ ...box, display: 'inline-block' }} aria-hidden="true" />
+}
+
+/** Photo count, thumbnails and the public-and-removed notice (REQ-11.1, 11.2). */
+export function PhotoSummary({
+  db,
+  photos,
+  notice,
+}: {
+  db: PocketStacksDB
+  photos: { imageId: string; productName: string }[]
+  notice: string
+}) {
+  return (
+    <div style={{ margin: '0 0 8px' }}>
+      <p className="font-body" style={{ margin: '0 0 4px' }}>
+        {photos.length === 1 ? '1 photo will become public' : `${photos.length} photos will become public`}
+      </p>
+      {photos.length > 0 && (
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, marginBottom: 4 }}>
+          {photos.map((p) => (
+            <PhotoThumb key={p.imageId} db={db} imageId={p.imageId} name={p.productName} />
+          ))}
+        </div>
+      )}
+      <p className="font-body" style={{ margin: 0 }}>{notice}</p>
+    </div>
+  )
+}
+
+/** Count of photos not sent, with a retry action (REQ-11.9). */
+export function PhotoFailure({ count, busy, onRetry }: { count: number; busy: boolean; onRetry: () => void }) {
+  if (count <= 0) return null
+  return (
+    <div role="status" style={{ margin: '0 0 8px' }}>
+      <p className="font-body" style={{ margin: '0 0 4px' }}>
+        {count === 1 ? '1 photo could not be sent' : `${count} photos could not be sent`}
+      </p>
+      <button type="button" className="retro-btn" style={{ minHeight: 44 }} disabled={busy} onClick={onRetry}>
+        Try again
+      </button>
+    </div>
+  )
+}
+
 type Phase = 'loading' | 'summary' | 'published' | 'closed'
 
 const panel: React.CSSProperties = {
@@ -65,6 +158,7 @@ export function PublishSheet({
   const [publication, setPublication] = useState<Publication | undefined>()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [failedPhotos, setFailedPhotos] = useState(0)
 
   useEffect(() => {
     let live = true
@@ -82,13 +176,29 @@ export function PublishSheet({
   const appUrl = window.location.origin + window.location.pathname
   const link = publication ? buildPublicLink(appUrl, publication.slug) : ''
 
-  const run = async (action: () => Promise<void>, next: Phase): Promise<void> => {
+  const run = async (action: () => Promise<number | void>, next: Phase): Promise<void> => {
     setBusy(true)
     setError(null)
     try {
-      await action()
+      const failed = await action()
+      setFailedPhotos(typeof failed === 'number' ? failed : 0)
       setPublication(await getPublication(db, stackId))
       setPhase(next)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Something went wrong. Try again.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const retryPhotos = async (): Promise<void> => {
+    if (!storefront) return
+    setBusy(true)
+    setError(null)
+    try {
+      const res = await retryPhotoUpload(db, stackId, storefront)
+      if (res.kind === 'unauthorized') setError(PUBLISH_AGAIN_MESSAGE)
+      else setFailedPhotos(res.failedPhotoCount)
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Something went wrong. Try again.')
     } finally {
@@ -117,6 +227,7 @@ export function PublishSheet({
           <p className="font-body" style={{ wordBreak: 'break-all', margin: '0 0 8px' }}>
             <a href={link}>{link}</a>
           </p>
+          <PhotoFailure count={failedPhotos} busy={busy} onRetry={() => void retryPhotos()} />
           <div style={{ marginBottom: 8 }}>
             <QrSvg value={link} />
           </div>
@@ -148,7 +259,7 @@ export function PublishSheet({
               className="retro-btn"
               style={{ minHeight: 44 }}
               disabled={busy}
-              onClick={() => void run(() => confirmUpdate(stack, db, stackId), 'published')}
+              onClick={() => void run(async () => (await confirmUpdate(stack, db, stackId)).failedPhotoCount, 'published')}
             >
               UPDATE SHOP
             </button>
@@ -190,12 +301,13 @@ export function PublishSheet({
         </ul>
         <p className="font-body" style={{ margin: '0 0 4px' }}>{summary.localRecordsNotice}</p>
         <p className="font-body" style={{ margin: '0 0 8px' }}>{summary.whatsappNotice}</p>
+        <PhotoSummary db={db} photos={summary.photosInUsePreview} notice={summary.photoNotice} />
         <button
           type="button"
           className="retro-btn"
           style={{ minHeight: 44 }}
           disabled={busy}
-          onClick={() => void run(async () => void (await confirmPublish(stack, db, stackId)), 'published')}
+          onClick={() => void run(async () => (await confirmPublish(stack, db, stackId)).failedPhotoCount, 'published')}
         >
           PUBLISH
         </button>

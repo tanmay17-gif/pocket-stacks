@@ -17,6 +17,22 @@ export interface StoredOrder extends Order {
   clientRequestId: string
 }
 
+/** One stored photo (Requirement 12.12). */
+export interface ImageItem {
+  bytes: Uint8Array
+  mimeType: string
+  byteSize: number
+  createdAt: string
+}
+
+/** Thrown by an adapter whose backing store has no room left for a photo (Local_Dev_API quota). */
+export class ImageStorageFullError extends Error {
+  constructor() {
+    super('image_storage_full')
+    this.name = 'ImageStorageFullError'
+  }
+}
+
 /**
  * Storage port shared by DynamoDB, localStorage and in-memory adapters.
  * All methods are async so every adapter has the same race behavior.
@@ -49,4 +65,12 @@ export interface OrderStoreAdapter {
   ): Promise<{ ok: true; order: StoredOrder } | { ok: false }>
   /** Increments the counter for `key` within `windowKey` and returns the new count. `ttl` is epoch seconds. */
   incrementCounter(key: string, windowKey: string, ttl: number): Promise<number>
+  /** Writes or replaces one Image_Item. */
+  putImageItem(slug: string, imageId: string, item: ImageItem): Promise<void>
+  getImageItem(slug: string, imageId: string): Promise<ImageItem | undefined>
+  /** Succeeds when the item does not exist. */
+  deleteImageItem(slug: string, imageId: string): Promise<void>
+  countImageItems(slug: string): Promise<number>
+  /** Deletes every Image_Item of the shop. Succeeds when there are none. */
+  deleteAllImageItems(slug: string): Promise<void>
 }

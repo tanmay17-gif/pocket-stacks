@@ -1,4 +1,5 @@
 import type { Stack } from '../schema/stack'
+import { stripImageIds } from './requestShape'
 import type { RepairInfo } from './repair'
 import type { PatchWithInverse } from './validate'
 
@@ -95,7 +96,7 @@ export async function callAI(
   const body = {
     mode: request.mode,
     message: request.message,
-    stack: request.stack,
+    stack: stripImageIds(request.stack),
     repair: request.repair,
   }
   const url = (import.meta.env.VITE_AI_API_URL ?? import.meta.env.VITE_API_URL) as

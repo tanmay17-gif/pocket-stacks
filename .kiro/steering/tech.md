@@ -15,6 +15,9 @@ inclusion: always
 - Tests: Vitest for unit tests, fast-check for property-based tests.
 - Hosting: AWS Amplify (static hosting).
 - Storefront backend: AWS SAM (`infra/template.yaml`), one HTTP API, Lambda on Node 22, one on-demand DynamoDB table with TTL. Only published storefronts and customer orders are stored there.
+- Images: the `images` table in IndexedDB (Dexie, additive version, keyed by `id`, indexed by `stackId`) holds photo blobs outside the stack JSON. The Photo_Pipeline in `src/photos/` decodes on the device, applies orientation, scales to at most 600 px (160 px minimum), encodes WebP (JPEG fallback) to at most 40,960 bytes and strips metadata. Limits live in `src/photos/constants.ts` and are shared with the server.
+- Fonts: self-hosted through `@fontsource` Latin files, `font-display: swap`, no outside font origin. Each theme loads only its own font files. Every font has a row in `CREDITS.md`.
+- Content Security Policy (`buildCsp` in `vite.config.ts`): `img-src 'self' data: blob:` plus the storefront API origin so published photos load; `font-src 'self'`.
 - Local dev: an in-memory API with the same contract, so the whole storefront flow runs in two browser tabs without AWS.
 
 ## Folder layout
@@ -26,6 +29,11 @@ src/
   ai/          client for the build/edit Lambda, patch apply, repair loop
   share/       share links, order forms, order import, wa.me helpers
   storefront/  publish, public customer page, orders inbox, API client, in-memory API
+    theme/     theme registry (the only file with literal customer-page style values)
+    customerPage/  public page components and CSS
+    server/    storefront service, including image endpoints
+  photos/      photo pipeline, image store, magic bytes, limits
+  landing/     landing page gallery, starter stacks, returning flag
   bills/       bill templates and PDF generation
   stacks/      starter stacks (JSON)
   ui/          app shell, chat editor, retro widgets

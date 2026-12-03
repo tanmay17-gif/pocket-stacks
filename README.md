@@ -18,6 +18,14 @@ Pocket Stacks revives the 1980s idea of personal apps made of *cards* grouped in
 - Undo, version history, and backup to a file.
 - WhatsApp: share a whole app by link, send customers an order form, send PDF bills.
 
+## Landing page, themes and photos
+
+- **Landing page.** First-time visitors see a short introduction and a gallery of starter businesses, each with a one-line description and an emoji icon. Opening a starter creates a normal stack on the device. Returning users go straight to their apps.
+- **Five themes** for the shop page customers see: Classic 1-bit, Modern Clean, Warm Café, Bold Street and Dark Pro. Each theme sets its own colours, fonts, layout and header style. Only the chosen theme's fonts are loaded. An unknown or old theme name falls back to Modern Clean.
+- **Optional product photos.** A shop owner can add a picture to a product. The picture is resized and re-encoded on the device (WebP where supported, otherwise JPEG), which removes camera metadata such as location. Products without a photo look the same as before.
+
+All art is drawn for this project and fonts are bundled, so nothing is hot-linked. See [CREDITS.md](CREDITS.md).
+
 ## Run locally
 
 ```bash

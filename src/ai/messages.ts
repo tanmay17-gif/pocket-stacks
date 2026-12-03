@@ -3,6 +3,7 @@
  */
 import { ZodError } from 'zod'
 import type { Stack } from '../schema/stack'
+import { resolveTheme } from '../storefront/theme/themes'
 import { AI_BUSY_MESSAGE, AI_INVALID_MESSAGE, AI_OFFLINE_MESSAGE, AIError } from './client'
 import { OfflineError } from './guard'
 import { AIValidationError, type PatchWithInverse } from './validate'
@@ -37,9 +38,24 @@ export function createdMessage(stack: Stack): string {
   return stack.storefront ? `Created your stack.\n\n${SHOP_NOTICE}` : 'Created your stack.'
 }
 
-/** What the chat says after patches are applied. Adding a shop to a stack that had none gets the same reminder. */
+/** The display name of the theme a patch list leaves the shop with, when it changed the theme. */
+function changedThemeName(patches: PatchWithInverse[], before: Stack | undefined): string | undefined {
+  let current = before?.storefront ? resolveTheme(before.storefront.themeId).id : undefined
+  let changed: string | undefined
+  for (const p of patches) {
+    if (p.type !== 'setStorefront' || !p.storefront) continue
+    const next = resolveTheme(p.storefront.themeId)
+    if (next.id !== current) changed = next.displayName
+    current = next.id
+  }
+  return changed
+}
+
+/** What the chat says after patches are applied. A theme change names the new theme. Adding a shop gets the SHOP reminder. */
 export function editedMessage(patches: PatchWithInverse[], before: Stack | undefined): string {
-  const base = `Applied ${patches.length} ${patches.length === 1 ? 'patch' : 'patches'}.`
+  let text = `Applied ${patches.length} ${patches.length === 1 ? 'patch' : 'patches'}.`
+  const theme = changedThemeName(patches, before)
+  if (theme) text += `\n\nYour shop now uses the ${theme} theme.`
   const addedShop = !before?.storefront && patches.some((p) => p.type === 'setStorefront' && p.storefront !== undefined)
-  return addedShop ? `${base}\n\n${SHOP_NOTICE}` : base
+  return addedShop ? `${text}\n\n${SHOP_NOTICE}` : text
 }

@@ -16,6 +16,13 @@ import {
   createStorefrontService,
   type StorefrontService,
 } from '../src/storefront/server/service'
+import {
+  deleteImage,
+  getImage,
+  putImage,
+  type ImageServiceDeps,
+} from '../src/storefront/server/images'
+import { MAX_PHOTO_BYTES } from '../src/photos/constants'
 import { DdbAdapter } from './server/ddbAdapter.js'
 import { AIRequestBodySchema, handler as aiHandler, isAiConfigured, type LambdaResult } from './handler.js'
 
@@ -42,6 +49,8 @@ export interface AiQuota {
 
 export interface HandlerDeps {
   service: StorefrontService
+  /** Image service dependencies (the same adapter). Image routes answer 404 when absent. */
+  images?: ImageServiceDeps
   aiQuota: AiQuota
   ai: (event: HttpApiEvent) => Promise<LambdaResult>
   env: Record<string, string | undefined>
@@ -56,7 +65,22 @@ interface Routed {
 
 const SLUG_SEG = '([^/]+)'
 
-function matchRoute(method: string, path: string): { routed: Routed; params: string[] } | undefined {
+/** Route table. Exported so tests can check the templates, methods and limits. */
+export const ROUTE_TEMPLATES = [
+  'POST /storefronts',
+  'PUT /storefronts/:slug',
+  'DELETE /storefronts/:slug',
+  'GET /storefronts/:slug',
+  'POST /storefronts/:slug/orders',
+  'GET /storefronts/:slug/orders',
+  'GET /storefronts/:slug/orders/:orderId',
+  'PATCH /storefronts/:slug/orders/:orderId',
+  'PUT /storefronts/:slug/images/:imageId',
+  'DELETE /storefronts/:slug/images/:imageId',
+  'GET /storefronts/:slug/images/:imageId',
+] as const
+
+export function matchRoute(method: string, path: string): { routed: Routed; params: string[] } | undefined {
   const table: { method: string; re: RegExp; route: string; limit: number | undefined }[] = [
     { method: 'POST', re: /^\/storefronts$/, route: 'POST /storefronts', limit: BODY_LIMITS.publish },
     { method: 'PUT', re: new RegExp(`^/storefronts/${SLUG_SEG}$`), route: 'PUT /storefronts/:slug', limit: BODY_LIMITS.publish },
@@ -66,6 +90,9 @@ function matchRoute(method: string, path: string): { routed: Routed; params: str
     { method: 'GET', re: new RegExp(`^/storefronts/${SLUG_SEG}/orders$`), route: 'GET /storefronts/:slug/orders', limit: BODY_LIMITS.other },
     { method: 'GET', re: new RegExp(`^/storefronts/${SLUG_SEG}/orders/${SLUG_SEG}$`), route: 'GET /storefronts/:slug/orders/:orderId', limit: BODY_LIMITS.other },
     { method: 'PATCH', re: new RegExp(`^/storefronts/${SLUG_SEG}/orders/${SLUG_SEG}$`), route: 'PATCH /storefronts/:slug/orders/:orderId', limit: BODY_LIMITS.statusUpdate },
+    { method: 'PUT', re: new RegExp(`^/storefronts/${SLUG_SEG}/images/${SLUG_SEG}$`), route: 'PUT /storefronts/:slug/images/:imageId', limit: MAX_PHOTO_BYTES },
+    { method: 'DELETE', re: new RegExp(`^/storefronts/${SLUG_SEG}/images/${SLUG_SEG}$`), route: 'DELETE /storefronts/:slug/images/:imageId', limit: BODY_LIMITS.other },
+    { method: 'GET', re: new RegExp(`^/storefronts/${SLUG_SEG}/images/${SLUG_SEG}$`), route: 'GET /storefronts/:slug/images/:imageId', limit: BODY_LIMITS.other },
   ]
   for (const r of table) {
     if (r.method !== method) continue
@@ -133,6 +160,34 @@ function rawBodyOf(event: HttpApiEvent): { text: string; bytes: number } | undef
   return { text: event.body, bytes: Buffer.byteLength(event.body, 'utf8') }
 }
 
+/** Raw request body bytes. Base64 bodies are decoded; plain bodies are taken as UTF-8. */
+export function rawBytesOf(event: HttpApiEvent): Uint8Array {
+  if (event.body === undefined || event.body === null || event.body === '') return new Uint8Array(0)
+  const buf = event.isBase64Encoded
+    ? Buffer.from(event.body, 'base64')
+    : Buffer.from(event.body, 'utf8')
+  return new Uint8Array(buf.buffer, buf.byteOffset, buf.length)
+}
+
+/** Binary photo response: body is base64 with `isBase64Encoded`; empty for 304 and 404. */
+export function binaryResult(
+  env: Record<string, string | undefined>,
+  statusCode: number,
+  headers: Record<string, string>,
+  bytes: Uint8Array | undefined,
+): LambdaResult {
+  const { 'Content-Type': _json, ...cors } = corsHeaders(env)
+  if (statusCode === 200 && bytes) {
+    return {
+      statusCode,
+      headers: { ...cors, ...headers },
+      body: Buffer.from(bytes).toString('base64'),
+      isBase64Encoded: true,
+    }
+  }
+  return { statusCode, headers: { ...cors, ...headers }, body: '' }
+}
+
 /**
  * Every response is checked before it is sent (Requirement 10.2). Error bodies must match the error
  * schema (field names only) or the conflict schema; anything else becomes a bare internal error.
@@ -178,6 +233,37 @@ export function createHandler(deps: HandlerDeps) {
     return { ...result, headers: { ...result.headers, ...corsHeaders(env) } }
   }
 
+  async function handleImage(
+    event: HttpApiEvent,
+    route: string,
+    params: string[],
+    token: string | undefined,
+    ip: string,
+  ): Promise<LambdaResult> {
+    const images = deps.images
+    if (!images) {
+      log(route, 404, { error: 'not_found' })
+      return json(env, 404, { error: 'not_found' })
+    }
+    const [slug, imageId] = params as [string, string]
+    if (route.startsWith('GET')) {
+      const r = await getImage(images, slug, imageId, getHeader(event, 'if-none-match'))
+      log(route, r.status)
+      return binaryResult(env, r.status, r.headers, r.body)
+    }
+    let result: { status: number; body: unknown }
+    if (route.startsWith('PUT')) {
+      const contentType = getHeader(event, 'content-type') ?? ''
+      result = await putImage(images, slug, imageId, token, contentType, rawBytesOf(event), ip)
+    } else {
+      result = await deleteImage(images, slug, imageId, token, ip)
+    }
+    const out = validateOutgoing(result.status, result.body)
+    const errorCode = out.status >= 400 ? errorCodeOf(out.body) : undefined
+    log(route, out.status, errorCode ? { error: errorCode } : {})
+    return json(env, out.status, out.body)
+  }
+
   return async function handle(event: HttpApiEvent): Promise<LambdaResult> {
     const method = (event.requestContext?.http?.method ?? event.httpMethod ?? '').toUpperCase()
     const rawPath = event.rawPath ?? event.requestContext?.http?.path ?? event.path ?? '/'
@@ -208,6 +294,10 @@ export function createHandler(deps: HandlerDeps) {
       const token = ownerTokenOf(event)
       const ip = event.requestContext?.http?.sourceIp ?? 'unknown'
       const [a, b] = params
+
+      if (routed.route.includes('/images/')) {
+        return await handleImage(event, routed.route, params, token, ip)
+      }
 
       let result: { status: number; body: unknown }
       switch (routed.route) {
@@ -279,6 +369,7 @@ export async function handler(event: HttpApiEvent): Promise<LambdaResult> {
     const adapter = new DdbAdapter(table)
     const origin = process.env.ALLOWED_ORIGIN
     cached = createHandler({
+      images: { adapter },
       service: createStorefrontService(adapter, origin ? { publicBaseUrl: `${origin}/` } : {}),
       aiQuota: adapter,
       ai: (e) => aiHandler(e),

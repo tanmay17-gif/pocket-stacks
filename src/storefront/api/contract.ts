@@ -13,6 +13,10 @@ export const SlugSchema = z
   .regex(/^[a-z0-9]+(-[a-z0-9]+)*-[a-z0-9]{6}$/)
 /** >= 16 random bytes as base64url (22+ characters). */
 export const OrderIdSchema = z.string().regex(/^[A-Za-z0-9_-]{22,64}$/)
+/** Image_Id: random base64url, same shape as `Product.imageId`. */
+export const ImageIdSchema = z.string().regex(/^[A-Za-z0-9_-]{22,64}$/)
+/** Responses of the image write endpoints. */
+export const ImageWriteResponseSchema = z.object({ imageId: ImageIdSchema })
 /** Random v4 UUID (Requirements 5.9, 5.14). */
 export const ClientRequestIdSchema = z.uuid()
 

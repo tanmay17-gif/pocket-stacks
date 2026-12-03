@@ -1,0 +1,72 @@
+{
+  "schemaVersion": 3,
+  "name": "Glow Salon",
+  "version": 1,
+  "collections": {
+    "appointments": {
+      "fields": [
+        { "name": "customerName", "type": "text", "required": true },
+        { "name": "service", "type": "text", "required": true },
+        { "name": "date", "type": "date" },
+        { "name": "amount", "type": "money", "required": true },
+        { "name": "paid", "type": "checkbox" }
+      ]
+    }
+  },
+  "cards": [
+    {
+      "id": "home",
+      "title": "Glow Salon",
+      "components": [
+        { "type": "text", "content": "Tap SHOP to edit your service menu, then PUBLISH to share it with customers." },
+        { "type": "button", "label": "Add Appointment", "actions": [{ "type": "goto", "card": "new-appointment" }] },
+        { "type": "button", "label": "All Appointments", "actions": [{ "type": "goto", "card": "appointments" }] }
+      ]
+    },
+    {
+      "id": "new-appointment",
+      "title": "Add Appointment",
+      "components": [
+        { "type": "form", "collection": "appointments", "fields": ["customerName", "service", "date", "amount", "paid"] },
+        {
+          "type": "button",
+          "label": "Save",
+          "actions": [
+            { "type": "save", "collection": "appointments" },
+            { "type": "goto", "card": "home" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "appointments",
+      "title": "Appointments",
+      "components": [
+        { "type": "table", "from": "appointments", "columns": ["customerName", "service", "date", "amount", "paid"] },
+        { "type": "button", "label": "← Back", "actions": [{ "type": "goto", "card": "home" }] }
+      ]
+    }
+  ],
+  "questions": [
+    { "id": "unpaid-appointments", "label": "Unpaid appointments", "from": "appointments", "where": "paid = 0" },
+    { "id": "total-earned", "label": "Total earned", "from": "appointments", "total": "sum(amount)" }
+  ],
+  "settings": { "shopName": "Glow Salon", "currency": "INR" },
+  "storefront": {
+    "shopName": "Glow Salon",
+    "tagline": "Hair, skin and a little self-care",
+    "themeId": "modern",
+    "currency": "INR",
+    "whatsapp": "",
+    "products": [
+      { "id": "salon-haircut", "name": "Haircut", "description": "Wash, cut and blow dry", "priceMinorUnits": 30000, "category": "Hair", "emoji": "💇", "available": true },
+      { "id": "salon-hair-spa", "name": "Hair Spa", "description": "Deep conditioning treatment", "priceMinorUnits": 90000, "category": "Hair", "emoji": "💆", "available": true },
+      { "id": "salon-hair-colour", "name": "Hair Colour", "description": "Full colour with a gentle formula", "priceMinorUnits": 150000, "category": "Hair", "emoji": "🎨", "available": true },
+      { "id": "salon-facial", "name": "Fruit Facial", "description": "Cleanse, scrub and glow mask", "priceMinorUnits": 80000, "category": "Skin", "emoji": "🍓", "available": true },
+      { "id": "salon-cleanup", "name": "Skin Clean-up", "description": "Quick refresh for tired skin", "priceMinorUnits": 50000, "category": "Skin", "emoji": "✨", "available": true },
+      { "id": "salon-manicure", "name": "Manicure", "description": "Shape, polish and hand massage", "priceMinorUnits": 40000, "category": "Nails", "emoji": "💅", "available": true },
+      { "id": "salon-pedicure", "name": "Pedicure", "description": "Soak, scrub and polish", "priceMinorUnits": 50000, "category": "Nails", "emoji": "🦶", "available": true },
+      { "id": "salon-threading", "name": "Eyebrow Threading", "description": "Neat and quick", "priceMinorUnits": 5000, "category": "Grooming", "emoji": "🧵", "available": true }
+    ]
+  }
+}

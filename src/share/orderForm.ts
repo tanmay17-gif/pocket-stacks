@@ -2,6 +2,7 @@
 
 import { z } from "zod";
 import { FieldSchema, type Field, type Stack } from "../schema/stack";
+import { stripImageIds } from "../photos/stripPhotos";
 import { encode, encodeUnbounded } from "./codec";
 
 /** The encoded payload in an order form URL fragment. */
@@ -49,7 +50,11 @@ export async function buildOrderFormUrl(
   if (!collection) {
     throw new Error(`Collection "${collectionName}" not found in stack`);
   }
-  const catalog: Catalog = { collectionName, fields: collection.fields, ownerPhone };
+  const catalog: Catalog = stripImageIds({
+    collectionName,
+    fields: collection.fields,
+    ownerPhone,
+  });
   const result = await encode(JSON.stringify(catalog));
   if (!result.ok) {
     throw new Error(

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { stripImageIds } from '../photos/stripPhotos'
 import type { PocketStacksDB, StackRow } from '../data/db'
 import { saveStack } from '../data/repositories/stacksRepo'
 import type { Stack } from '../schema/stack'
@@ -29,7 +30,7 @@ export function SharePreviewCard({
     try {
       // Structure only: no record rows are copied (REQ-5.3).
       const enriched: Stack = {
-        ...structuredClone(stack),
+        ...stripImageIds(structuredClone(stack)),
         forkedFrom: { name: stack.name, version: stack.version },
       }
       const row: StackRow = {

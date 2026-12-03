@@ -111,6 +111,7 @@ Resources:
                 - dynamodb:GetItem
                 - dynamodb:PutItem
                 - dynamodb:UpdateItem
+                - dynamodb:DeleteItem
                 - dynamodb:Query
               Resource: !GetAtt OrderStoreTable.Arn
       Events:

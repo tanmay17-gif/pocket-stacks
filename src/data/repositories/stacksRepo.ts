@@ -1,4 +1,5 @@
 import type { PocketStacksDB, StackRow } from '../db'
+import { deleteImagesForStack } from '../../photos/imageStore'
 
 export async function getStack(
   db: PocketStacksDB,
@@ -23,5 +24,9 @@ export async function deleteStack(
   db: PocketStacksDB,
   id: string,
 ): Promise<void> {
-  await db.stacks.delete(id)
+  // REQ-10.8: a stack's photos go with it.
+  await db.transaction('rw', ['stacks', 'images'], async () => {
+    await deleteImagesForStack(db, id)
+    await db.stacks.delete(id)
+  })
 }

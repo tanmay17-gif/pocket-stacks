@@ -129,6 +129,29 @@ function inlineExpanded(v: z.ZodType): string {
   }
 }
 
+/** The Product shape without imageId. The AI never sees that key, even though the schema has it. */
+function productText(): string {
+  const shape = (ProductSchema as unknown as { shape: Record<string, z.ZodType> }).shape
+  const props = Object.entries(shape)
+    .filter(([k]) => k !== 'imageId')
+    .map(([k, v]) => `${k}${isOptional(v) ? '?' : ''}: ${inline(unwrapOptional(v))}`)
+  return `{ ${props.join(', ')} }`
+}
+
+/** The five storefront themes, one line of use each. */
+export const THEME_USES: Readonly<Record<string, string>> = {
+  classic: 'black and white retro look, for playful, craft or neighbourhood shops',
+  modern: 'clean and light, a safe choice for most shops',
+  cafe: 'warm and friendly, for cafes, bakeries, sweets and home kitchens',
+  street: 'bold and loud, for street food, fashion, sneakers and youth brands',
+  dark: 'dark and sleek, for electronics, salons, gyms and premium shops',
+}
+const THEMES_TEXT = [
+  'THEMES (storefront.themeId must be exactly one of these five ids; pick the one that suits the business):',
+  ...Object.entries(THEME_USES).map(([id, use]) => `- "${id}": ${use}`),
+  '- When the user asks to change the look of the shop, return one setStorefront patch that changes only themeId and keeps every other storefront field the same.',
+].join('\n')
+
 function stackText(): string {
   const shape = (StackSchema as unknown as { shape: Record<string, z.ZodType> }).shape
   const lines = Object.entries(shape).map(([k, v]) => `  ${k}${isOptional(v) ? '?' : ''}: ${inline(unwrapOptional(v))}`)
@@ -148,7 +171,8 @@ const RULES = [
   '- A formula field has an "expr". Expression syntax: numbers (12, 0.5), field names, strings in single quotes, + - * /, comparisons = != < > <= >=, "and" / "or", if(cond, a, b), sum(field), count(), days(dateA, dateB). Example: "price - advance". Nothing else is allowed. It must be 500 characters or fewer.',
   '- A question has "from" (a collection name), an optional "where" (a formula expression over that collection\'s fields, true when not 0, for example "paid = 0" or "stock < reorderAt"), an optional "sort" and an optional "total" (a formula such as "sum(balance)"). Checkbox fields are 1 when ticked and 0 when not.',
   '- money fields hold plain amounts. A storefront product price is priceMinorUnits, a whole number in the smallest unit (paise or cents): 120.50 is 12050.',
-  '- Storefront product ids are unique. themeId is one of "default", "warm", "dark". currency is a 3-letter code. whatsapp is digits only with the country code.',
+  `- Storefront product ids are unique. themeId is exactly one of the five ids listed under THEMES below. currency is a 3-letter code. whatsapp is digits only with the country code.`,
+  '- You never see or return imageId. Product photos are handled outside your answer. Leave imageId out of every product you write.',
   '- NEVER invent a phone number. Write storefront.whatsapp as "" and leave settings.whatsapp out, unless the user\'s message contains that exact number. Keep the number the current stack already has. Do not use placeholder numbers such as 1234567890 or 9999999999.',
   '- The currency is "INR" (in settings.currency and storefront.currency) unless the user\'s words say another currency. Keep the currency the current stack already uses.',
   '- Add a storefront only when the user sells products. Otherwise leave it out.',
@@ -216,7 +240,7 @@ export const EXAMPLE_STACK = {
   storefront: {
     shopName: 'Chai Corner',
     tagline: 'Hot tea, fresh snacks',
-    themeId: 'warm',
+    themeId: 'cafe',
     currency: 'INR',
     whatsapp: '',
     products: [
@@ -378,7 +402,9 @@ export function stackFormatText(): string {
     `Question = ${inlineExpanded(QuestionSchema)}`,
     `Settings = ${inlineExpanded(SettingsSchema)}`,
     `Storefront = ${inlineExpanded(StorefrontSchema)}`,
-    `Product = ${inlineExpanded(ProductSchema)}`,
+    `Product = ${productText()}`,
+    '',
+    THEMES_TEXT,
     '',
     RULES,
   ].join('\n')

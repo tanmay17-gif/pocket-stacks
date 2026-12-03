@@ -13,6 +13,14 @@ A stack is a JSON description of an app. A fixed engine draws it. The AI writes 
 - `cards`: ordered list of `{ id, title, components: Component[] }`. The first card is home.
 - `questions`: saved questions `{ id, label, from, where?, sort?, total? }`.
 - `settings`: optional shop details (name, currency, WhatsApp number, bill note).
+- `storefront` (optional): shop details, `themeId` (non-empty string, at most 100 characters) and up to 50 products.
+- Product `imageId` (optional): 22 to 64 characters from `A-Z a-z 0-9 _ -`, generated from at least 16 Web Crypto bytes. It links to a row in the `images` table. URLs and `data:` strings are rejected. The photo itself is never in the stack JSON.
+## Storefront themes
+- Canonical theme ids: `classic`, `modern`, `cafe`, `street`, `dark`.
+- Legacy ids: `default` maps to `modern`, `warm` to `cafe`, `dark` to `dark`. Any unknown string resolves to the fallback `modern`.
+- The schema keeps `themeId` a free string so old stacks and published storefronts stay valid. Resolution happens in `src/storefront/theme/themes.ts`.
+- The AI may only return canonical ids. Other values are replaced before validation. The AI keeps existing `imageId` values for unchanged products and any `imageId` it invents is dropped.
+- Share links, order-form links and forks never include `imageId`.
 
 ## Field types
 `text`, `number`, `money`, `date`, `dropdown` (with `options`), `checkbox`, `photo`, `formula` (with `expr`).
@@ -40,3 +48,4 @@ A stack is a JSON description of an app. A fixed engine draws it. The AI writes 
 ## Migrations
 - Bump `schemaVersion` when the shape changes and add a migration in `src/schema/migrations.ts`.
 - Older stacks are migrated forward on load.
+- Current `schemaVersion` is 3 (`CURRENT_SCHEMA_VERSION`). Version 3 rewrites a legacy `storefront.themeId` to its canonical id and changes nothing else.

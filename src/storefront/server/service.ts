@@ -52,6 +52,9 @@ export interface ServiceOptions {
 export const DEFAULT_PUBLISH_LIMIT: RateLimit = { max: 10, windowSeconds: 3600 }
 export const DEFAULT_ORDER_IP_LIMIT: RateLimit = { max: 20, windowSeconds: 600 }
 export const DEFAULT_ORDER_SHOP_LIMIT: RateLimit = { max: 100, windowSeconds: 600 }
+/** Image_Endpoint write limits (Requirement 12.14). */
+export const DEFAULT_IMAGE_IP_LIMIT: RateLimit = { max: 30, windowSeconds: 600 }
+export const DEFAULT_IMAGE_SHOP_LIMIT: RateLimit = { max: 60, windowSeconds: 600 }
 const ORDER_TTL_SECONDS = 90 * 24 * 60 * 60
 const SLUG_ATTEMPTS = 5
 
@@ -198,7 +201,14 @@ export function createStorefrontService(adapter: OrderStoreAdapter, options: Ser
         { mustNotExist: false },
       )
     }
-    return { status: 200, body: { slug } }
+    // The shop is closed first, so no photo is served even if the delete below fails. A retry
+    // (the shop is already closed) runs the delete again (Requirements 13.7-13.9).
+    try {
+      await adapter.deleteAllImageItems(slug)
+    } catch {
+      return err(503, 'image_cleanup_failed')
+    }
+    return { status: 200, body: UpdateResponseSchema.parse({ slug }) }
   }
 
   async function getPublicStorefront(slug: string): Promise<ServiceResult> {

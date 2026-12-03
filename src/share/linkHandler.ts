@@ -2,6 +2,7 @@
 // Never writes to the database (REQ-3.3).
 
 import { StackSchema, type Stack } from "../schema/stack";
+import { stripImageIds } from "../photos/stripPhotos";
 import { decode } from "./codec";
 import { OrderFormPayloadSchema, type Catalog } from "./orderForm";
 
@@ -30,7 +31,7 @@ export async function detectAndDecodeFragment(): Promise<LinkDecodeResult> {
     }
 
     const stack = StackSchema.safeParse(json);
-    if (stack.success) return { kind: "stack", stack: stack.data };
+    if (stack.success) return { kind: "stack", stack: stripImageIds(stack.data) };
 
     const catalog = OrderFormPayloadSchema.safeParse(json);
     if (catalog.success) {

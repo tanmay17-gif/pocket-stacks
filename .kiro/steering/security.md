@@ -21,4 +21,10 @@ inclusion: always
 - A Content Security Policy blocks outside scripts and inline script execution.
 - Never commit secrets. The Gemini API key (`GEMINI_API_KEY`) lives only in the Lambda environment (a `NoEcho` SAM parameter) and in the git-ignored `infra/.env` for local dev. It is never in frontend code, logs, URLs or git. Send it in the `x-goog-api-key` header only.
 - `infra/.env` is listed in `.gitignore`.
+- Product photos: the device decodes, resizes (longest side at most 600 px), re-encodes (WebP or JPEG, at most 40,960 bytes) and strips all metadata (EXIF, XMP, IPTC, ICC, GPS, thumbnail) before storing. Files over 15 MB are rejected before decoding.
+- Photos leave the device only for products on a storefront the owner publishes. Unpublish deletes them. Share links, order-form links, forks and AI requests never carry an image id or photo. Backups carry photos only as validated base64 rows.
+- The photo endpoints (`PUT`, `DELETE` `/storefronts/:slug/images/:imageId`) need the owner token. The server checks the declared type, the size and the magic bytes (`FF D8 FF` for JPEG, `RIFF` plus `WEBP` at offset 8 for WebP). `GET` is public and read-only.
+- Photo writes are rate limited per client IP and per shop. Restoring a backup validates each image row (size, magic bytes against MIME type) and rejects the file if one fails.
+- The public customer page has no editing controls. It only views products and places orders.
+- The theme id is untrusted data. It is only a key into the static theme registry and never goes into a CSS string, class name, selector or URL.
 - Never add `.kiro/` or any of its sub-folders to `.gitignore`.

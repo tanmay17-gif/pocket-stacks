@@ -26,6 +26,9 @@ export interface ApiRequest {
   path: string
   /** Raw JSON text, so size limits apply to the same bytes on every transport. */
   body?: string
+  /** Raw bytes for the photo PUT. Sent with `contentType`; HTTP transports must not JSON-encode it. */
+  bodyBytes?: Uint8Array
+  contentType?: string
   ownerToken?: string
 }
 export interface ApiResponse {
@@ -84,11 +87,12 @@ export function getApiBaseUrl(): string {
 export function createHttpTransport(baseUrl: string, fetchImpl: typeof fetch = fetch): StorefrontApi {
   return async (req) => {
     const headers: Record<string, string> = {}
-    if (req.body !== undefined) headers['content-type'] = 'application/json'
+    if (req.bodyBytes !== undefined) headers['content-type'] = req.contentType ?? 'application/octet-stream'
+    else if (req.body !== undefined) headers['content-type'] = 'application/json'
     if (req.ownerToken) headers.authorization = `Bearer ${req.ownerToken}`
     let res: Response
     try {
-      res = await fetchImpl(`${baseUrl}${req.path}`, { method: req.method, headers, body: req.body })
+      res = await fetchImpl(`${baseUrl}${req.path}`, { method: req.method, headers, body: (req.bodyBytes ?? req.body) as BodyInit | undefined })
     } catch {
       throw new StorefrontApiError('network', 0, { code: 'network' })
     }
@@ -196,6 +200,42 @@ export async function fetchPublicStorefront(
 ): Promise<{ storefront: Storefront; closed: boolean }> {
   const res = await call({ method: 'GET', path: `/storefronts/${seg(slug)}` }, PublicStorefrontResponseSchema)
   return { storefront: res.storefront, closed: res.closed }
+}
+
+/** Uploads one Photo_Blob with its own Content-Type and the Owner_Token (REQ-11.6). */
+export async function uploadImage(
+  slug: string,
+  ownerToken: string,
+  imageId: string,
+  bytes: Uint8Array,
+  contentType: string,
+): Promise<void> {
+  await call(
+    { method: 'PUT', path: `/storefronts/${seg(slug)}/images/${seg(imageId)}`, bodyBytes: bytes, contentType, ownerToken },
+    z.unknown(),
+  )
+}
+
+export async function deleteImage(slug: string, ownerToken: string, imageId: string): Promise<void> {
+  await call(
+    { method: 'DELETE', path: `/storefronts/${seg(slug)}/images/${seg(imageId)}`, ownerToken },
+    z.unknown(),
+  )
+}
+
+const LocalDevImageSchema = z.object({ url: z.string().regex(/^data:image\/(webp|jpeg);base64,/) })
+
+/**
+ * Local_Dev_API only: the stand-in server returns a `data:` address in JSON instead of raw bytes.
+ * Returns undefined when the photo is missing or the response has an unexpected shape.
+ */
+export async function fetchLocalDevImageAddress(slug: string, imageId: string): Promise<string | undefined> {
+  try {
+    const res = await call({ method: 'GET', path: `/storefronts/${seg(slug)}/images/${seg(imageId)}` }, LocalDevImageSchema)
+    return res.url
+  } catch {
+    return undefined
+  }
 }
 
 export function createOrder(slug: string, request: OrderCreateRequest): Promise<Order> {

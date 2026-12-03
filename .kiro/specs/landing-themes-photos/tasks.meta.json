@@ -1,0 +1,669 @@
+{
+  "pbtResults": {
+    "1.2 Write property test for theme resolution": {
+      "status": "passed",
+      "lastRunTimestamp": 1796239691598
+    },
+    "1.3 Write property tests for migration, imageId boundary and storefront round trip": {
+      "status": "passed",
+      "lastRunTimestamp": 1796239716085
+    },
+    "2.4 Write property test for Image_Row lifetime": {
+      "status": "passed",
+      "lastRunTimestamp": 1796240845814
+    },
+    "2.6 Write property tests for backup and sharing": {
+      "status": "passed",
+      "lastRunTimestamp": 1796240922337
+    },
+    "6.2 Write property test for gallery idempotence": {
+      "status": "passed",
+      "lastRunTimestamp": 1796243730451
+    },
+    "6.4 Write property tests for the Build_Box and chips": {
+      "status": "passed",
+      "lastRunTimestamp": 1796243732771
+    },
+    "5.2 Write property test and scan tests for the Customer_Page": {
+      "status": "passed",
+      "lastRunTimestamp": 1796243879568
+    }
+  },
+  "executionHistory": {
+    "1.1 Add `imageId`, bump schema version, write the migration and rewrite the Theme_Registry": [
+      {
+        "executionId": "cb7a5056-bca4-440d-b525-b07c59a82fe5",
+        "chatSessionId": "sess_1a12a962-da27-4538-8705-dc257e47b4d3",
+        "timestamp": 1796239541781
+      },
+      {
+        "executionId": "cb7a5056-bca4-440d-b525-b07c59a82fe5",
+        "chatSessionId": "sess_1a12a962-da27-4538-8705-dc257e47b4d3",
+        "timestamp": 1796239653442
+      }
+    ],
+    "1.2 Write property test for theme resolution": [
+      {
+        "executionId": "cb7a5056-bca4-440d-b525-b07c59a82fe5",
+        "chatSessionId": "sess_1a12a962-da27-4538-8705-dc257e47b4d3",
+        "timestamp": 1796239664339
+      },
+      {
+        "executionId": "cb7a5056-bca4-440d-b525-b07c59a82fe5",
+        "chatSessionId": "sess_1a12a962-da27-4538-8705-dc257e47b4d3",
+        "timestamp": 1796239807876
+      }
+    ],
+    "1.3 Write property tests for migration, imageId boundary and storefront round trip": [
+      {
+        "executionId": "cb7a5056-bca4-440d-b525-b07c59a82fe5",
+        "chatSessionId": "sess_1a12a962-da27-4538-8705-dc257e47b4d3",
+        "timestamp": 1796239664372
+      },
+      {
+        "executionId": "cb7a5056-bca4-440d-b525-b07c59a82fe5",
+        "chatSessionId": "sess_1a12a962-da27-4538-8705-dc257e47b4d3",
+        "timestamp": 1796239808756
+      }
+    ],
+    "1.4 Complete the five theme definitions, fonts and contrast checks": [
+      {
+        "executionId": "cb7a5056-bca4-440d-b525-b07c59a82fe5",
+        "chatSessionId": "sess_1a12a962-da27-4538-8705-dc257e47b4d3",
+        "timestamp": 1796239664436
+      },
+      {
+        "executionId": "cb7a5056-bca4-440d-b525-b07c59a82fe5",
+        "chatSessionId": "sess_1a12a962-da27-4538-8705-dc257e47b4d3",
+        "timestamp": 1796239809207
+      }
+    ],
+    "1. Schema, migration and five-theme registry": [
+      {
+        "executionId": "cb7a5056-bca4-440d-b525-b07c59a82fe5",
+        "chatSessionId": "sess_1a12a962-da27-4538-8705-dc257e47b4d3",
+        "timestamp": 1796239809228
+      }
+    ],
+    "2.1 Implement photo constants, magic-byte helpers and the pipeline": [
+      {
+        "executionId": "a9fc89ca-1414-4734-8cfc-427b7ace697e",
+        "chatSessionId": "sess_0989711d-bc89-4b50-b4bb-bffcd2c1ff04",
+        "timestamp": 1796239975795
+      },
+      {
+        "executionId": "a9fc89ca-1414-4734-8cfc-427b7ace697e",
+        "chatSessionId": "sess_0989711d-bc89-4b50-b4bb-bffcd2c1ff04",
+        "timestamp": 1796240079508
+      }
+    ],
+    "2.3 Add the `images` Dexie table and image store": [
+      {
+        "executionId": "a9fc89ca-1414-4734-8cfc-427b7ace697e",
+        "chatSessionId": "sess_0989711d-bc89-4b50-b4bb-bffcd2c1ff04",
+        "timestamp": 1796239975837
+      },
+      {
+        "executionId": "a9fc89ca-1414-4734-8cfc-427b7ace697e",
+        "chatSessionId": "sess_0989711d-bc89-4b50-b4bb-bffcd2c1ff04",
+        "timestamp": 1796240079897
+      }
+    ],
+    "2.2 Write property tests for the pipeline": [
+      {
+        "executionId": "a9fc89ca-1414-4734-8cfc-427b7ace697e",
+        "chatSessionId": "sess_0989711d-bc89-4b50-b4bb-bffcd2c1ff04",
+        "timestamp": 1796240083908
+      },
+      {
+        "executionId": "a9fc89ca-1414-4734-8cfc-427b7ace697e",
+        "chatSessionId": "sess_0989711d-bc89-4b50-b4bb-bffcd2c1ff04",
+        "timestamp": 1796240856140
+      }
+    ],
+    "2.4 Write property test for Image_Row lifetime": [
+      {
+        "executionId": "a9fc89ca-1414-4734-8cfc-427b7ace697e",
+        "chatSessionId": "sess_0989711d-bc89-4b50-b4bb-bffcd2c1ff04",
+        "timestamp": 1796240084112
+      },
+      {
+        "executionId": "a9fc89ca-1414-4734-8cfc-427b7ace697e",
+        "chatSessionId": "sess_0989711d-bc89-4b50-b4bb-bffcd2c1ff04",
+        "timestamp": 1796240856844
+      }
+    ],
+    "2.5 Extend backup and sharing for photos": [
+      {
+        "executionId": "a9fc89ca-1414-4734-8cfc-427b7ace697e",
+        "chatSessionId": "sess_0989711d-bc89-4b50-b4bb-bffcd2c1ff04",
+        "timestamp": 1796240084504
+      },
+      {
+        "executionId": "a9fc89ca-1414-4734-8cfc-427b7ace697e",
+        "chatSessionId": "sess_0989711d-bc89-4b50-b4bb-bffcd2c1ff04",
+        "timestamp": 1796240857198
+      }
+    ],
+    "2.6 Write property tests for backup and sharing": [
+      {
+        "executionId": "a9fc89ca-1414-4734-8cfc-427b7ace697e",
+        "chatSessionId": "sess_0989711d-bc89-4b50-b4bb-bffcd2c1ff04",
+        "timestamp": 1796240865175
+      },
+      {
+        "executionId": "a9fc89ca-1414-4734-8cfc-427b7ace697e",
+        "chatSessionId": "sess_0989711d-bc89-4b50-b4bb-bffcd2c1ff04",
+        "timestamp": 1796240933024
+      }
+    ],
+    "2. On-device photo pipeline, image store, backup and sharing": [
+      {
+        "executionId": "a9fc89ca-1414-4734-8cfc-427b7ace697e",
+        "chatSessionId": "sess_0989711d-bc89-4b50-b4bb-bffcd2c1ff04",
+        "timestamp": 1796240933053
+      }
+    ],
+    "3.1 Implement the shared image service and adapter contract": [
+      {
+        "executionId": "142eba56-d9b5-4a41-92c3-096992ee8d97",
+        "chatSessionId": "sess_70186e7e-9c4d-4b27-a1e3-64c8fb994312",
+        "timestamp": 1796241416729
+      },
+      {
+        "executionId": "142eba56-d9b5-4a41-92c3-096992ee8d97",
+        "chatSessionId": "sess_70186e7e-9c4d-4b27-a1e3-64c8fb994312",
+        "timestamp": 1796241421775
+      },
+      {
+        "executionId": "142eba56-d9b5-4a41-92c3-096992ee8d97",
+        "chatSessionId": "sess_70186e7e-9c4d-4b27-a1e3-64c8fb994312",
+        "timestamp": 1796241570859
+      }
+    ],
+    "3.2 Write property and contract tests for the image service": [
+      {
+        "executionId": "142eba56-d9b5-4a41-92c3-096992ee8d97",
+        "chatSessionId": "sess_70186e7e-9c4d-4b27-a1e3-64c8fb994312",
+        "timestamp": 1796241416760
+      },
+      {
+        "executionId": "142eba56-d9b5-4a41-92c3-096992ee8d97",
+        "chatSessionId": "sess_70186e7e-9c4d-4b27-a1e3-64c8fb994312",
+        "timestamp": 1796241582036
+      },
+      {
+        "executionId": "142eba56-d9b5-4a41-92c3-096992ee8d97",
+        "chatSessionId": "sess_70186e7e-9c4d-4b27-a1e3-64c8fb994312",
+        "timestamp": 1796241744137
+      }
+    ],
+    "3.3 Wire DynamoDB, Lambda routes and the SAM template": [
+      {
+        "executionId": "142eba56-d9b5-4a41-92c3-096992ee8d97",
+        "chatSessionId": "sess_70186e7e-9c4d-4b27-a1e3-64c8fb994312",
+        "timestamp": 1796241416792
+      },
+      {
+        "executionId": "142eba56-d9b5-4a41-92c3-096992ee8d97",
+        "chatSessionId": "sess_70186e7e-9c4d-4b27-a1e3-64c8fb994312",
+        "timestamp": 1796241582328
+      },
+      {
+        "executionId": "142eba56-d9b5-4a41-92c3-096992ee8d97",
+        "chatSessionId": "sess_70186e7e-9c4d-4b27-a1e3-64c8fb994312",
+        "timestamp": 1796241744418
+      }
+    ],
+    "3.4 Update the Local_Dev_API and the Content_Security_Policy": [
+      {
+        "executionId": "142eba56-d9b5-4a41-92c3-096992ee8d97",
+        "chatSessionId": "sess_70186e7e-9c4d-4b27-a1e3-64c8fb994312",
+        "timestamp": 1796241416816
+      },
+      {
+        "executionId": "142eba56-d9b5-4a41-92c3-096992ee8d97",
+        "chatSessionId": "sess_70186e7e-9c4d-4b27-a1e3-64c8fb994312",
+        "timestamp": 1796241582361
+      },
+      {
+        "executionId": "142eba56-d9b5-4a41-92c3-096992ee8d97",
+        "chatSessionId": "sess_70186e7e-9c4d-4b27-a1e3-64c8fb994312",
+        "timestamp": 1796241744444
+      }
+    ],
+    "3.5 Checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "142eba56-d9b5-4a41-92c3-096992ee8d97",
+        "chatSessionId": "sess_70186e7e-9c4d-4b27-a1e3-64c8fb994312",
+        "timestamp": 1796241416837
+      },
+      {
+        "executionId": "142eba56-d9b5-4a41-92c3-096992ee8d97",
+        "chatSessionId": "sess_70186e7e-9c4d-4b27-a1e3-64c8fb994312",
+        "timestamp": 1796241747510
+      },
+      {
+        "executionId": "142eba56-d9b5-4a41-92c3-096992ee8d97",
+        "chatSessionId": "sess_70186e7e-9c4d-4b27-a1e3-64c8fb994312",
+        "timestamp": 1796241809892
+      }
+    ],
+    "4.1 Add photo upload to the Publisher": [
+      {
+        "executionId": "142eba56-d9b5-4a41-92c3-096992ee8d97",
+        "chatSessionId": "sess_70186e7e-9c4d-4b27-a1e3-64c8fb994312",
+        "timestamp": 1796241416857
+      },
+      {
+        "executionId": "3635b39b-9cda-4f64-b40d-9083e625aaca",
+        "chatSessionId": "sess_7258a2a3-2a12-455d-bc2d-065623c40e21",
+        "timestamp": 1796241942708
+      },
+      {
+        "executionId": "3635b39b-9cda-4f64-b40d-9083e625aaca",
+        "chatSessionId": "sess_7258a2a3-2a12-455d-bc2d-065623c40e21",
+        "timestamp": 1796242111823
+      }
+    ],
+    "4.2 Write property tests for upload set and concurrency": [
+      {
+        "executionId": "142eba56-d9b5-4a41-92c3-096992ee8d97",
+        "chatSessionId": "sess_70186e7e-9c4d-4b27-a1e3-64c8fb994312",
+        "timestamp": 1796241416885
+      },
+      {
+        "executionId": "3635b39b-9cda-4f64-b40d-9083e625aaca",
+        "chatSessionId": "sess_7258a2a3-2a12-455d-bc2d-065623c40e21",
+        "timestamp": 1796242115770
+      },
+      {
+        "executionId": "3635b39b-9cda-4f64-b40d-9083e625aaca",
+        "chatSessionId": "sess_7258a2a3-2a12-455d-bc2d-065623c40e21",
+        "timestamp": 1796242225922
+      }
+    ],
+    "4.3 Update the publish sheet UI": [
+      {
+        "executionId": "142eba56-d9b5-4a41-92c3-096992ee8d97",
+        "chatSessionId": "sess_70186e7e-9c4d-4b27-a1e3-64c8fb994312",
+        "timestamp": 1796241416913
+      },
+      {
+        "executionId": "3635b39b-9cda-4f64-b40d-9083e625aaca",
+        "chatSessionId": "sess_7258a2a3-2a12-455d-bc2d-065623c40e21",
+        "timestamp": 1796242116664
+      },
+      {
+        "executionId": "3635b39b-9cda-4f64-b40d-9083e625aaca",
+        "chatSessionId": "sess_7258a2a3-2a12-455d-bc2d-065623c40e21",
+        "timestamp": 1796242226622
+      }
+    ],
+    "4.4 Extend the AI prompt, sanitiser and confirmation messages": [
+      {
+        "executionId": "142eba56-d9b5-4a41-92c3-096992ee8d97",
+        "chatSessionId": "sess_70186e7e-9c4d-4b27-a1e3-64c8fb994312",
+        "timestamp": 1796241416936
+      },
+      {
+        "executionId": "3635b39b-9cda-4f64-b40d-9083e625aaca",
+        "chatSessionId": "sess_7258a2a3-2a12-455d-bc2d-065623c40e21",
+        "timestamp": 1796241942763
+      },
+      {
+        "executionId": "3635b39b-9cda-4f64-b40d-9083e625aaca",
+        "chatSessionId": "sess_7258a2a3-2a12-455d-bc2d-065623c40e21",
+        "timestamp": 1796242112325
+      }
+    ],
+    "4.5 Write property tests for AI sanitising": [
+      {
+        "executionId": "142eba56-d9b5-4a41-92c3-096992ee8d97",
+        "chatSessionId": "sess_70186e7e-9c4d-4b27-a1e3-64c8fb994312",
+        "timestamp": 1796241416957
+      },
+      {
+        "executionId": "3635b39b-9cda-4f64-b40d-9083e625aaca",
+        "chatSessionId": "sess_7258a2a3-2a12-455d-bc2d-065623c40e21",
+        "timestamp": 1796242117084
+      },
+      {
+        "executionId": "3635b39b-9cda-4f64-b40d-9083e625aaca",
+        "chatSessionId": "sess_7258a2a3-2a12-455d-bc2d-065623c40e21",
+        "timestamp": 1796242227056
+      }
+    ],
+    "5.1 Refactor the Customer_Page and Tracking_Page for themes and photos": [
+      {
+        "executionId": "142eba56-d9b5-4a41-92c3-096992ee8d97",
+        "chatSessionId": "sess_70186e7e-9c4d-4b27-a1e3-64c8fb994312",
+        "timestamp": 1796241416978
+      },
+      {
+        "executionId": "4896615b-e8db-46f5-a2e4-527de9d0003d",
+        "chatSessionId": "sess_a6c756e3-ec5c-4845-bcd3-ca63f868782f",
+        "timestamp": 1796243247813
+      },
+      {
+        "executionId": "4896615b-e8db-46f5-a2e4-527de9d0003d",
+        "chatSessionId": "sess_a6c756e3-ec5c-4845-bcd3-ca63f868782f",
+        "timestamp": 1796243492922
+      }
+    ],
+    "5.2 Write property test and scan tests for the Customer_Page": [
+      {
+        "executionId": "142eba56-d9b5-4a41-92c3-096992ee8d97",
+        "chatSessionId": "sess_70186e7e-9c4d-4b27-a1e3-64c8fb994312",
+        "timestamp": 1796241417002
+      },
+      {
+        "executionId": "4896615b-e8db-46f5-a2e4-527de9d0003d",
+        "chatSessionId": "sess_a6c756e3-ec5c-4845-bcd3-ca63f868782f",
+        "timestamp": 1796243670392
+      },
+      {
+        "executionId": "4896615b-e8db-46f5-a2e4-527de9d0003d",
+        "chatSessionId": "sess_a6c756e3-ec5c-4845-bcd3-ca63f868782f",
+        "timestamp": 1796243894938
+      }
+    ],
+    "5.3 Build the Theme_Picker, Theme_Preview and ShopEditor theme wiring": [
+      {
+        "executionId": "142eba56-d9b5-4a41-92c3-096992ee8d97",
+        "chatSessionId": "sess_70186e7e-9c4d-4b27-a1e3-64c8fb994312",
+        "timestamp": 1796241417024
+      },
+      {
+        "executionId": "4896615b-e8db-46f5-a2e4-527de9d0003d",
+        "chatSessionId": "sess_a6c756e3-ec5c-4845-bcd3-ca63f868782f",
+        "timestamp": 1796243671122
+      },
+      {
+        "executionId": "4896615b-e8db-46f5-a2e4-527de9d0003d",
+        "chatSessionId": "sess_a6c756e3-ec5c-4845-bcd3-ca63f868782f",
+        "timestamp": 1796243896165
+      }
+    ],
+    "5.4 Add the PhotoField to SHOP products": [
+      {
+        "executionId": "142eba56-d9b5-4a41-92c3-096992ee8d97",
+        "chatSessionId": "sess_70186e7e-9c4d-4b27-a1e3-64c8fb994312",
+        "timestamp": 1796241417049
+      },
+      {
+        "executionId": "4896615b-e8db-46f5-a2e4-527de9d0003d",
+        "chatSessionId": "sess_a6c756e3-ec5c-4845-bcd3-ca63f868782f",
+        "timestamp": 1796243907149
+      },
+      {
+        "executionId": "4896615b-e8db-46f5-a2e4-527de9d0003d",
+        "chatSessionId": "sess_a6c756e3-ec5c-4845-bcd3-ca63f868782f",
+        "timestamp": 1796244030934
+      }
+    ],
+    "5.5 Write integration tests for the SHOP photo and theme flow": [
+      {
+        "executionId": "142eba56-d9b5-4a41-92c3-096992ee8d97",
+        "chatSessionId": "sess_70186e7e-9c4d-4b27-a1e3-64c8fb994312",
+        "timestamp": 1796241417068
+      },
+      {
+        "executionId": "4896615b-e8db-46f5-a2e4-527de9d0003d",
+        "chatSessionId": "sess_a6c756e3-ec5c-4845-bcd3-ca63f868782f",
+        "timestamp": 1796244036080
+      },
+      {
+        "executionId": "4896615b-e8db-46f5-a2e4-527de9d0003d",
+        "chatSessionId": "sess_a6c756e3-ec5c-4845-bcd3-ca63f868782f",
+        "timestamp": 1796244237549
+      }
+    ],
+    "6.1 Add Starter_Stacks, the Gallery and the Returning_Flag": [
+      {
+        "executionId": "142eba56-d9b5-4a41-92c3-096992ee8d97",
+        "chatSessionId": "sess_70186e7e-9c4d-4b27-a1e3-64c8fb994312",
+        "timestamp": 1796241417092
+      },
+      {
+        "executionId": "89c6adf6-1684-4023-80b6-acbdf84eba18",
+        "chatSessionId": "sess_b46c579b-e5e8-4551-b787-9034709be5f9",
+        "timestamp": 1796242549436
+      },
+      {
+        "executionId": "89c6adf6-1684-4023-80b6-acbdf84eba18",
+        "chatSessionId": "sess_b46c579b-e5e8-4551-b787-9034709be5f9",
+        "timestamp": 1796242705799
+      }
+    ],
+    "6.2 Write property test for gallery idempotence": [
+      {
+        "executionId": "142eba56-d9b5-4a41-92c3-096992ee8d97",
+        "chatSessionId": "sess_70186e7e-9c4d-4b27-a1e3-64c8fb994312",
+        "timestamp": 1796241417118
+      },
+      {
+        "executionId": "4896615b-e8db-46f5-a2e4-527de9d0003d",
+        "chatSessionId": "sess_a6c756e3-ec5c-4845-bcd3-ca63f868782f",
+        "timestamp": 1796243672184
+      },
+      {
+        "executionId": "4896615b-e8db-46f5-a2e4-527de9d0003d",
+        "chatSessionId": "sess_a6c756e3-ec5c-4845-bcd3-ca63f868782f",
+        "timestamp": 1796243897290
+      }
+    ],
+    "6.3 Build the Landing_Page and route between it and the Home_Screen": [
+      {
+        "executionId": "142eba56-d9b5-4a41-92c3-096992ee8d97",
+        "chatSessionId": "sess_70186e7e-9c4d-4b27-a1e3-64c8fb994312",
+        "timestamp": 1796241417142
+      },
+      {
+        "executionId": "4896615b-e8db-46f5-a2e4-527de9d0003d",
+        "chatSessionId": "sess_a6c756e3-ec5c-4845-bcd3-ca63f868782f",
+        "timestamp": 1796243499867
+      },
+      {
+        "executionId": "4896615b-e8db-46f5-a2e4-527de9d0003d",
+        "chatSessionId": "sess_a6c756e3-ec5c-4845-bcd3-ca63f868782f",
+        "timestamp": 1796243663098
+      }
+    ],
+    "6.4 Write property tests for the Build_Box and chips": [
+      {
+        "executionId": "142eba56-d9b5-4a41-92c3-096992ee8d97",
+        "chatSessionId": "sess_70186e7e-9c4d-4b27-a1e3-64c8fb994312",
+        "timestamp": 1796241417162
+      },
+      {
+        "executionId": "4896615b-e8db-46f5-a2e4-527de9d0003d",
+        "chatSessionId": "sess_a6c756e3-ec5c-4845-bcd3-ca63f868782f",
+        "timestamp": 1796243673251
+      },
+      {
+        "executionId": "4896615b-e8db-46f5-a2e4-527de9d0003d",
+        "chatSessionId": "sess_a6c756e3-ec5c-4845-bcd3-ca63f868782f",
+        "timestamp": 1796243897989
+      }
+    ],
+    "7.1 Implement the BottomBar and More menu component": [
+      {
+        "executionId": "142eba56-d9b5-4a41-92c3-096992ee8d97",
+        "chatSessionId": "sess_70186e7e-9c4d-4b27-a1e3-64c8fb994312",
+        "timestamp": 1796241417185
+      },
+      {
+        "executionId": "4896615b-e8db-46f5-a2e4-527de9d0003d",
+        "chatSessionId": "sess_a6c756e3-ec5c-4845-bcd3-ca63f868782f",
+        "timestamp": 1796243143667
+      },
+      {
+        "executionId": "4896615b-e8db-46f5-a2e4-527de9d0003d",
+        "chatSessionId": "sess_a6c756e3-ec5c-4845-bcd3-ca63f868782f",
+        "timestamp": 1796243240506
+      }
+    ],
+    "7.2 Integrate the bar into the Stack screen and check the Home action row": [
+      {
+        "executionId": "142eba56-d9b5-4a41-92c3-096992ee8d97",
+        "chatSessionId": "sess_70186e7e-9c4d-4b27-a1e3-64c8fb994312",
+        "timestamp": 1796241417208
+      },
+      {
+        "executionId": "4896615b-e8db-46f5-a2e4-527de9d0003d",
+        "chatSessionId": "sess_a6c756e3-ec5c-4845-bcd3-ca63f868782f",
+        "timestamp": 1796243673747
+      },
+      {
+        "executionId": "4896615b-e8db-46f5-a2e4-527de9d0003d",
+        "chatSessionId": "sess_a6c756e3-ec5c-4845-bcd3-ca63f868782f",
+        "timestamp": 1796243898744
+      }
+    ],
+    "7.3 Write tests for the BottomBar and its integration": [
+      {
+        "executionId": "142eba56-d9b5-4a41-92c3-096992ee8d97",
+        "chatSessionId": "sess_70186e7e-9c4d-4b27-a1e3-64c8fb994312",
+        "timestamp": 1796241417228
+      },
+      {
+        "executionId": "4896615b-e8db-46f5-a2e4-527de9d0003d",
+        "chatSessionId": "sess_a6c756e3-ec5c-4845-bcd3-ca63f868782f",
+        "timestamp": 1796243907822
+      },
+      {
+        "executionId": "4896615b-e8db-46f5-a2e4-527de9d0003d",
+        "chatSessionId": "sess_a6c756e3-ec5c-4845-bcd3-ca63f868782f",
+        "timestamp": 1796244031135
+      }
+    ],
+    "8.1 Update the steering documents": [
+      {
+        "executionId": "142eba56-d9b5-4a41-92c3-096992ee8d97",
+        "chatSessionId": "sess_70186e7e-9c4d-4b27-a1e3-64c8fb994312",
+        "timestamp": 1796241417253
+      },
+      {
+        "executionId": "4896615b-e8db-46f5-a2e4-527de9d0003d",
+        "chatSessionId": "sess_a6c756e3-ec5c-4845-bcd3-ca63f868782f",
+        "timestamp": 1796243144032
+      },
+      {
+        "executionId": "4896615b-e8db-46f5-a2e4-527de9d0003d",
+        "chatSessionId": "sess_a6c756e3-ec5c-4845-bcd3-ca63f868782f",
+        "timestamp": 1796243241081
+      }
+    ],
+    "8.2 Update README and CREDITS": [
+      {
+        "executionId": "142eba56-d9b5-4a41-92c3-096992ee8d97",
+        "chatSessionId": "sess_70186e7e-9c4d-4b27-a1e3-64c8fb994312",
+        "timestamp": 1796241417273
+      },
+      {
+        "executionId": "4896615b-e8db-46f5-a2e4-527de9d0003d",
+        "chatSessionId": "sess_a6c756e3-ec5c-4845-bcd3-ca63f868782f",
+        "timestamp": 1796243500074
+      },
+      {
+        "executionId": "4896615b-e8db-46f5-a2e4-527de9d0003d",
+        "chatSessionId": "sess_a6c756e3-ec5c-4845-bcd3-ca63f868782f",
+        "timestamp": 1796243663640
+      }
+    ],
+    "8.3 Remove the retired product name from the repository": [
+      {
+        "executionId": "142eba56-d9b5-4a41-92c3-096992ee8d97",
+        "chatSessionId": "sess_70186e7e-9c4d-4b27-a1e3-64c8fb994312",
+        "timestamp": 1796241417294
+      },
+      {
+        "executionId": "1fb361dc-c0d7-4f6d-8d28-aefdac0282c9",
+        "chatSessionId": "sess_b716b4f1-8085-4904-a58c-2dd753b25248",
+        "timestamp": 1796273861362
+      },
+      {
+        "executionId": "1fb361dc-c0d7-4f6d-8d28-aefdac0282c9",
+        "chatSessionId": "sess_b716b4f1-8085-4904-a58c-2dd753b25248",
+        "timestamp": 1796274022690
+      }
+    ],
+    "8.4 Write repository scan tests": [
+      {
+        "executionId": "142eba56-d9b5-4a41-92c3-096992ee8d97",
+        "chatSessionId": "sess_70186e7e-9c4d-4b27-a1e3-64c8fb994312",
+        "timestamp": 1796241417316
+      },
+      {
+        "executionId": "1fb361dc-c0d7-4f6d-8d28-aefdac0282c9",
+        "chatSessionId": "sess_b716b4f1-8085-4904-a58c-2dd753b25248",
+        "timestamp": 1796274025449
+      },
+      {
+        "executionId": "1fb361dc-c0d7-4f6d-8d28-aefdac0282c9",
+        "chatSessionId": "sess_b716b4f1-8085-4904-a58c-2dd753b25248",
+        "timestamp": 1796274100475
+      }
+    ],
+    "8.5 Final checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "142eba56-d9b5-4a41-92c3-096992ee8d97",
+        "chatSessionId": "sess_70186e7e-9c4d-4b27-a1e3-64c8fb994312",
+        "timestamp": 1796241417335
+      },
+      {
+        "executionId": "1fb361dc-c0d7-4f6d-8d28-aefdac0282c9",
+        "chatSessionId": "sess_b716b4f1-8085-4904-a58c-2dd753b25248",
+        "timestamp": 1796274104801
+      },
+      {
+        "executionId": "1fb361dc-c0d7-4f6d-8d28-aefdac0282c9",
+        "chatSessionId": "sess_b716b4f1-8085-4904-a58c-2dd753b25248",
+        "timestamp": 1796274179785
+      }
+    ],
+    "3. Storefront_API image endpoints, adapters, CSP and SAM": [
+      {
+        "executionId": "142eba56-d9b5-4a41-92c3-096992ee8d97",
+        "chatSessionId": "sess_70186e7e-9c4d-4b27-a1e3-64c8fb994312",
+        "timestamp": 1796241809920
+      }
+    ],
+    "4. Publisher photo upload and AI theme integration": [
+      {
+        "executionId": "3635b39b-9cda-4f64-b40d-9083e625aaca",
+        "chatSessionId": "sess_7258a2a3-2a12-455d-bc2d-065623c40e21",
+        "timestamp": 1796242227079
+      }
+    ],
+    "6. Landing page, returning flag and four-business gallery": [
+      {
+        "executionId": "4896615b-e8db-46f5-a2e4-527de9d0003d",
+        "chatSessionId": "sess_a6c756e3-ec5c-4845-bcd3-ca63f868782f",
+        "timestamp": 1796243898023
+      }
+    ],
+    "7. Bottom bar and More menu": [
+      {
+        "executionId": "4896615b-e8db-46f5-a2e4-527de9d0003d",
+        "chatSessionId": "sess_a6c756e3-ec5c-4845-bcd3-ca63f868782f",
+        "timestamp": 1796244031163
+      }
+    ],
+    "5. Themed customer page, theme picker, preview and product photos in SHOP": [
+      {
+        "executionId": "4896615b-e8db-46f5-a2e4-527de9d0003d",
+        "chatSessionId": "sess_a6c756e3-ec5c-4845-bcd3-ca63f868782f",
+        "timestamp": 1796244237584
+      }
+    ],
+    "8. Steering, README, credits, retired-name removal and repository scans": [
+      {
+        "executionId": "1fb361dc-c0d7-4f6d-8d28-aefdac0282c9",
+        "chatSessionId": "sess_b716b4f1-8085-4904-a58c-2dd753b25248",
+        "timestamp": 1796274179818
+      }
+    ]
+  }
+}

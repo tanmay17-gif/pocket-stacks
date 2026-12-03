@@ -94,6 +94,17 @@ export interface ImportRow {
   createdAt: string
 }
 
+export interface ImageRow {
+  id: string // Image_Id: 16 random bytes, base64url (22 chars)
+  stackId: string
+  blob: Blob
+  mimeType: string
+  width: number
+  height: number
+  byteSize: number
+  createdAt: string // ISO 8601
+}
+
 export interface SettingRow {
   key: string
   value: string
@@ -104,6 +115,7 @@ export interface PublicationRow {
   slug: string
   ownerToken: string
   publishedAt: string
+  uploadedImageIds?: string[]
 }
 
 // ── Database ─────────────────────────────────────────────────────────────────
@@ -116,6 +128,7 @@ export class PocketStacksDB extends Dexie {
   imports!: Dexie.Table<ImportRow, string>
   settings!: Dexie.Table<SettingRow, string>
   publications!: Dexie.Table<PublicationRow, string>
+  images!: Dexie.Table<ImageRow, string>
 
   constructor(name = 'PocketStacksDB') {
     super(name)
@@ -133,6 +146,11 @@ export class PocketStacksDB extends Dexie {
     // Adds the publications table (slug + Owner_Token, kept out of the Stack).
     this.version(2).stores({
       publications: '&stackId',
+    })
+    // Adds the images table (Photo_Blobs, kept out of the Stack JSON). Additive:
+    // existing tables are untouched, so no upgrade callback is needed.
+    this.version(3).stores({
+      images: '&id, stackId',
     })
   }
 }

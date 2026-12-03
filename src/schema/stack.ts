@@ -193,6 +193,10 @@ export const ProductSchema = z.object({
   priceMinorUnits: z.number().int().min(0),
   category: z.string().min(1).max(500),
   emoji: z.string().max(16).optional(),
+  imageId: z
+    .string()
+    .regex(/^[A-Za-z0-9_-]{22,64}$/)
+    .optional(),
   available: z.boolean(),
 })
 

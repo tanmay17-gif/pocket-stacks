@@ -9,6 +9,6 @@
   },
   "then": {
     "type": "askAgent",
-    "prompt": "Check that: LICENSE exists and is MIT; `.kiro` and its sub-folders are NOT ignored in .gitignore; no file outside .kiro/ (src, public, index.html, README) contains the word 'HyperCard'; no secrets or AWS keys are committed. Report any problem and fix it."
+    "prompt": "Check that: LICENSE exists and is MIT; `.kiro` and its sub-folders are NOT ignored in .gitignore; no file outside .kiro/ (src, public, index.html, README) contains the trademarked name of the 1987 Apple card-and-stack product that inspired this project (the retired product name; never write it in any file); no secrets or AWS keys are committed. Report any problem and fix it."
   }
 }

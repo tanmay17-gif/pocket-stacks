@@ -5,7 +5,15 @@
 
 import type { PocketStacksDB } from '../data/db'
 import type { Product, Stack, Storefront } from '../schema/stack'
-import { publish, unpublish, updateStorefront } from './api/storefrontClient'
+import { getImage } from '../photos/imageStore'
+import {
+  UnauthorizedError,
+  deleteImage,
+  publish,
+  unpublish,
+  updateStorefront,
+  uploadImage,
+} from './api/storefrontClient'
 import { clearPublication, getPublication, savePublication } from './publicationStore'
 
 export class NoAvailableProductsError extends Error {
@@ -45,11 +53,39 @@ export interface PublishSummary {
   localRecordsNotice: string
   /** Statement that the WhatsApp number becomes visible to customers (REQ-2.3). */
   whatsappNotice: string
+  /** One entry per distinct photo that becomes public, for thumbnails (REQ-11.1). */
+  photosInUsePreview: { imageId: string; productName: string }[]
+  /** Statement that product photos become public (REQ-11.2). */
+  photoNotice: string
 }
+
+export interface PhotoInUse {
+  imageId: string
+  productId: string
+}
+
+/** Max photo uploads in flight at once (REQ-11.13). */
+export const PHOTO_UPLOAD_CONCURRENCY = 3
 
 export const LOCAL_RECORDS_NOTICE =
   'Your records, bills and backups are not published. They stay on this device.'
 export const WHATSAPP_NOTICE = 'Your WhatsApp number will be visible to customers.'
+export const PHOTO_NOTICE =
+  'Photos of products in your shop become public. They are removed when you close the shop.'
+
+/** Photos held by products of the storefront, available or not (REQ-11.5). */
+export function photosInUse(storefront: Storefront): PhotoInUse[] {
+  const out: PhotoInUse[] = []
+  for (const p of storefront.products) {
+    if (p.imageId) out.push({ imageId: p.imageId, productId: p.id })
+  }
+  return out
+}
+
+function distinctPhotos(storefront: Storefront): PhotoInUse[] {
+  const seen = new Set<string>()
+  return photosInUse(storefront).filter((p) => !seen.has(p.imageId) && seen.add(p.imageId))
+}
 
 /** Pure: what the owner sees before confirming. Sends nothing (REQ-2.1 to 2.3). */
 export function buildPublishSummary(storefront: Storefront): PublishSummary {
@@ -61,7 +97,55 @@ export function buildPublishSummary(storefront: Storefront): PublishSummary {
     products: storefront.products.map((p) => ({ ...p })),
     localRecordsNotice: LOCAL_RECORDS_NOTICE,
     whatsappNotice: WHATSAPP_NOTICE,
+    photosInUsePreview: distinctPhotos(storefront).map((ph) => ({
+      imageId: ph.imageId,
+      productName: storefront.products.find((p) => p.id === ph.productId)?.name ?? '',
+    })),
+    photoNotice: PHOTO_NOTICE,
   }
+}
+
+export interface PhotoUploadResult {
+  /** Image_Ids uploaded by this call. */
+  uploadedImageIds: string[]
+  failedCount: number
+}
+
+/**
+ * Uploads the Photos_In_Use that are not in `alreadyUploaded` (REQ-11.4, 11.7, 11.14), at most
+ * three at a time. Rows missing from the Image_Store are skipped (REQ-11.11); other per-item
+ * failures are counted (REQ-11.9). A 401 stops the run and throws `UnauthorizedError` (REQ-11.10).
+ */
+export async function uploadPhotosInUse(
+  db: PocketStacksDB,
+  slug: string,
+  ownerToken: string,
+  storefront: Storefront,
+  alreadyUploaded: ReadonlySet<string>,
+): Promise<PhotoUploadResult> {
+  const queue = distinctPhotos(storefront).filter((p) => !alreadyUploaded.has(p.imageId))
+  const uploaded: string[] = []
+  let failedCount = 0
+  let unauthorized: UnauthorizedError | undefined
+  let next = 0
+  const worker = async (): Promise<void> => {
+    while (!unauthorized && next < queue.length) {
+      const { imageId } = queue[next++]
+      try {
+        const row = await getImage(db, imageId)
+        if (!row) continue
+        const bytes = new Uint8Array(await row.blob.arrayBuffer())
+        await uploadImage(slug, ownerToken, imageId, bytes, row.mimeType)
+        uploaded.push(imageId)
+      } catch (e) {
+        if (e instanceof UnauthorizedError) unauthorized = e
+        else failedCount++
+      }
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(PHOTO_UPLOAD_CONCURRENCY, queue.length) }, worker))
+  if (unauthorized) throw unauthorized
+  return { uploadedImageIds: uploaded, failedCount }
 }
 
 /** True when no Product is marked available (REQ-2.12). */
@@ -83,7 +167,7 @@ export async function confirmPublish(
   stack: Stack,
   db: PocketStacksDB,
   stackId: string,
-): Promise<{ slug: string; publicUrl: string }> {
+): Promise<{ slug: string; publicUrl: string; failedPhotoCount: number }> {
   const storefront = requireStorefront(stack)
   if (hasNoAvailableProducts(storefront)) throw new NoAvailableProductsError()
   if (!storefront.whatsapp.trim()) throw new NoWhatsappError()
@@ -93,8 +177,21 @@ export async function confirmPublish(
     slug: res.slug,
     ownerToken: res.ownerToken,
     publishedAt: new Date().toISOString(),
+    uploadedImageIds: [],
   })
-  return { slug: res.slug, publicUrl: res.publicUrl }
+  // Uploads happen only here, after the owner confirmed (REQ-11.3). A republish after unpublish
+  // starts from an empty set, so every photo is sent again.
+  const { uploadedImageIds, failedCount } = await uploadPhotosInUse(
+    db, res.slug, res.ownerToken, storefront, new Set(),
+  )
+  await savePublication(db, {
+    stackId,
+    slug: res.slug,
+    ownerToken: res.ownerToken,
+    publishedAt: new Date().toISOString(),
+    uploadedImageIds,
+  })
+  return { slug: res.slug, publicUrl: res.publicUrl, failedPhotoCount: failedCount }
 }
 
 /** Sends the changed Storefront with the Owner_Token; the slug stays the same (REQ-2.10). */
@@ -102,11 +199,31 @@ export async function confirmUpdate(
   stack: Stack,
   db: PocketStacksDB,
   stackId: string,
-): Promise<void> {
+): Promise<{ failedPhotoCount: number }> {
   const storefront = requireStorefront(stack)
   const publication = await getPublication(db, stackId)
   if (!publication) throw new NotPublishedError()
+  const previous = publication.uploadedImageIds ?? []
+  const { uploadedImageIds, failedCount } = await uploadPhotosInUse(
+    db, publication.slug, publication.ownerToken, storefront, new Set(previous),
+  )
+  const inUse = new Set(photosInUse(storefront).map((p) => p.imageId))
+  const kept = new Set([...previous, ...uploadedImageIds])
+  await savePublication(db, { ...publication, uploadedImageIds: [...kept] })
   await updateStorefront(publication.slug, publication.ownerToken, storefront)
+  // Remove server photos no Product references any more (REQ-11.8). Best effort: an id whose
+  // delete fails stays in the record so the next update retries it.
+  for (const id of previous) {
+    if (inUse.has(id)) continue
+    try {
+      await deleteImage(publication.slug, publication.ownerToken, id)
+      kept.delete(id)
+    } catch {
+      /* keep id for a later retry */
+    }
+  }
+  await savePublication(db, { ...publication, uploadedImageIds: [...kept] })
+  return { failedPhotoCount: failedCount }
 }
 
 /** Unpublishes and then forgets the slug and Owner_Token on this device. */

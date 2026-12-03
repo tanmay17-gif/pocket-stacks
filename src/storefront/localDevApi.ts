@@ -7,7 +7,14 @@
  */
 import type { OrderStatus } from './api/contract'
 import type { ApiRequest, ApiResponse, StorefrontApi } from './api/storefrontClient'
-import type { OrderStoreAdapter, StoredOrder, StoredStorefront } from './server/adapter'
+import {
+  ImageStorageFullError,
+  type ImageItem,
+  type OrderStoreAdapter,
+  type StoredOrder,
+  type StoredStorefront,
+} from './server/adapter'
+import { deleteImage, getImage, putImage, type ImageServiceDeps } from './server/images'
 import { createStorefrontService, type StorefrontService } from './server/service'
 
 export const LOCAL_DEV_BANNER_TEXT = 'Local test data. Not connected to AWS.'
@@ -23,6 +30,19 @@ interface Doc {
 export interface StorageLike {
   getItem(key: string): string | null
   setItem(key: string, value: string): void
+}
+
+function bytesToBase64(bytes: Uint8Array): string {
+  let bin = ''
+  for (const b of bytes) bin += String.fromCharCode(b)
+  return btoa(bin)
+}
+
+function base64ToBytes(b64: string): Uint8Array {
+  const bin = atob(b64)
+  const out = new Uint8Array(bin.length)
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i)
+  return out
 }
 
 const shopPk = (slug: string) => `SHOP#${slug}`
@@ -128,6 +148,51 @@ export class LocalStorageAdapter implements OrderStoreAdapter {
     return { ok: true, order: updated }
   }
 
+  /** Photos are kept as base64 in the one document (Requirement 14.6). */
+  async putImageItem(slug: string, imageId: string, item: ImageItem): Promise<void> {
+    const doc = this.read()
+    doc.items[key(shopPk(slug), `IMAGE#${imageId}`)] = {
+      bytes: bytesToBase64(item.bytes),
+      mimeType: item.mimeType,
+      byteSize: item.byteSize,
+      createdAt: item.createdAt,
+    }
+    try {
+      this.write(doc)
+    } catch {
+      throw new ImageStorageFullError() // localStorage quota (Requirement 14.7)
+    }
+  }
+
+  async getImageItem(slug: string, imageId: string): Promise<ImageItem | undefined> {
+    const raw = this.read().items[key(shopPk(slug), `IMAGE#${imageId}`)] as
+      | (Omit<ImageItem, 'bytes'> & { bytes: string })
+      | undefined
+    return raw ? { ...raw, bytes: base64ToBytes(raw.bytes) } : undefined
+  }
+
+  async deleteImageItem(slug: string, imageId: string): Promise<void> {
+    const doc = this.read()
+    const k = key(shopPk(slug), `IMAGE#${imageId}`)
+    if (!(k in doc.items)) return
+    delete doc.items[k]
+    this.write(doc)
+  }
+
+  async countImageItems(slug: string): Promise<number> {
+    const prefix = key(shopPk(slug), 'IMAGE#')
+    return Object.keys(this.read().items).filter((k) => k.startsWith(prefix)).length
+  }
+
+  async deleteAllImageItems(slug: string): Promise<void> {
+    const doc = this.read()
+    const prefix = key(shopPk(slug), 'IMAGE#')
+    const keys = Object.keys(doc.items).filter((k) => k.startsWith(prefix))
+    if (keys.length === 0) return
+    for (const k of keys) delete doc.items[k]
+    this.write(doc)
+  }
+
   async incrementCounter(counterKey: string, windowKey: string, ttl: number): Promise<number> {
     const doc = this.read()
     const k = key(`COUNTER#${counterKey}`, `WINDOW#${windowKey}`)
@@ -149,8 +214,52 @@ function notFound(): ApiResponse {
   return { status: 404, body: { error: 'not_found' } }
 }
 
+function dataUrl(bytes: Uint8Array, mimeType: string): string {
+  return `data:${mimeType};base64,${bytesToBase64(bytes)}`
+}
+
+/** Image routes through the shared images.ts module (Requirements 14.1, 14.5, 14.7). */
+async function routeImage(
+  images: ImageServiceDeps,
+  req: ApiRequest,
+  slug: string,
+  imageId: string,
+): Promise<ApiResponse> {
+  try {
+    if (req.method === 'PUT') {
+      return await putImage(
+        images,
+        slug,
+        imageId,
+        req.ownerToken,
+        req.contentType ?? '',
+        req.bodyBytes ?? new Uint8Array(),
+        LOCAL_IP,
+      )
+    }
+    if (req.method === 'DELETE') return await deleteImage(images, slug, imageId, req.ownerToken, LOCAL_IP)
+    if (req.method === 'GET') {
+      const res = await getImage(images, slug, imageId, undefined)
+      if (res.status === 200 && res.body) {
+        const mimeType = res.headers['Content-Type'] ?? 'application/octet-stream'
+        return { status: 200, body: { url: dataUrl(res.body, mimeType), contentType: mimeType } }
+      }
+      return res.status === 404 ? notFound() : { status: res.status, body: undefined }
+    }
+  } catch (e) {
+    // A full localStorage can fail even the rate-limit counter write. Prior photos stay as they were.
+    if (e instanceof ImageStorageFullError) return { status: 409, body: { error: 'limit_reached' } }
+    throw e
+  }
+  return notFound()
+}
+
 /** Maps one request onto the shared service, the same routes as the Lambda. */
-export async function routeRequest(service: StorefrontService, req: ApiRequest): Promise<ApiResponse> {
+export async function routeRequest(
+  service: StorefrontService,
+  req: ApiRequest,
+  images?: ImageServiceDeps,
+): Promise<ApiResponse> {
   const url = new URL(req.path, 'http://local.invalid')
   const parts = url.pathname.split('/').filter(Boolean).map(decodeURIComponent)
   if (parts[0] !== 'storefronts') return notFound()
@@ -165,6 +274,9 @@ export async function routeRequest(service: StorefrontService, req: ApiRequest):
     if (req.method === 'DELETE') return service.unpublish(slug, token)
     if (req.method === 'GET') return service.getPublicStorefront(slug)
     return notFound()
+  }
+  if (sub === 'images') {
+    return images && orderId !== undefined && parts.length === 4 ? routeImage(images, req, slug, orderId) : notFound()
   }
   if (sub !== 'orders') return notFound()
   if (orderId === undefined) {
@@ -214,7 +326,7 @@ export function createLocalDevApi(options: LocalDevApiOptions = {}): {
     (typeof location === 'undefined' ? '' : `${location.origin}${location.pathname}`)
   const service = createStorefrontService(adapter, { publicBaseUrl })
   return {
-    api: (req) => routeRequest(service, req),
+    api: (req) => routeRequest(service, req, { adapter }),
     onChange(listener) {
       if (!channel) return () => {}
       channel.addEventListener('message', listener)

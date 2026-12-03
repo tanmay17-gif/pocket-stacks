@@ -11,6 +11,8 @@ export interface Publication {
   slug: string
   ownerToken: string
   publishedAt: string
+  /** Photos already on the server for this publication (REQ-11.12). Never part of the Stack. */
+  uploadedImageIds?: string[]
 }
 
 export const PublicationSchema: z.ZodType<Publication> = z.object({
@@ -18,6 +20,7 @@ export const PublicationSchema: z.ZodType<Publication> = z.object({
   slug: z.string().min(1),
   ownerToken: z.string().min(1),
   publishedAt: z.string(),
+  uploadedImageIds: z.array(z.string()).optional(),
 })
 
 export function getPublication(
@@ -35,7 +38,7 @@ export async function clearPublication(db: PocketStacksDB, stackId: string): Pro
   await db.publications.delete(stackId)
 }
 
-const PUBLISH_STATE_KEYS = ['slug', 'ownerToken', 'publishedAt', 'publication', 'publications']
+const PUBLISH_STATE_KEYS = ['slug', 'ownerToken', 'publishedAt', 'publication', 'publications', 'uploadedImageIds']
 
 /** Returns a copy of the stack without any publish state (defensive; REQ-3.14). */
 export function stripPublishState<T extends Stack>(stack: T): T {

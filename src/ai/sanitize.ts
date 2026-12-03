@@ -3,9 +3,13 @@
  *  - A phone number the AI made up is removed. A WhatsApp number stays only if the user typed it in the message
  *    or the stack already had it.
  *  - The currency is INR unless the user's words point to another one (or the stack already uses another).
+ *  - The theme is always one of the five canonical ids. Old ids map to their new ids, unknown ids fall back.
+ *  - A product's photo link (imageId) is never taken from the AI. A product whose id the stack already had keeps
+ *    its own imageId. Any other imageId is removed.
  * Pure functions, no network, no storage.
  */
-import type { Stack, Storefront } from '../schema/stack'
+import type { Product, Stack, Storefront } from '../schema/stack'
+import { resolveCanonicalThemeId } from '../storefront/theme/themes'
 import type { PatchWithInverse } from './validate'
 
 export const DEFAULT_CURRENCY = 'INR'
@@ -77,11 +81,20 @@ export interface SanitizeContext {
   stack?: Stack | undefined
 }
 
+/** Puts back the imageId the stack had for this product id, or removes the key. The AI never sets it. */
+function fixProductImage(p: Product, existing: readonly Product[] | undefined): Product {
+  const { imageId: _invented, ...rest } = p
+  const kept = existing?.find((e) => e.id === p.id)?.imageId
+  return kept === undefined ? rest : { ...rest, imageId: kept }
+}
+
 function fixStorefront(sf: Storefront, ctx: SanitizeContext, existing: Storefront | undefined, settings: Stack['settings']): Storefront {
   return {
     ...sf,
+    themeId: resolveCanonicalThemeId(sf.themeId),
     whatsapp: keepWhatsapp(sf.whatsapp, ctx.message, existing?.whatsapp || settings?.whatsapp || undefined),
     currency: keepCurrency(sf.currency, ctx.message, existing?.currency ?? settings?.currency),
+    products: sf.products.map((p) => fixProductImage(p, existing?.products)),
   }
 }
 
@@ -115,9 +128,17 @@ export function sanitizePatches(patches: PatchWithInverse[], ctx: SanitizeContex
       if (out.storefront) out.storefront = fix(out.storefront)
       if (out.previous) out.previous = fix(out.previous)
     }
+    if (out.type === 'updateProduct') {
+      out.product = fixProductImage(out.product, current?.products)
+      out.previous = fixProductImage(out.previous, current?.products)
+    }
     if (out.inverse.type === 'setStorefront') {
       if (out.inverse.storefront) out.inverse.storefront = fix(out.inverse.storefront)
       if (out.inverse.previous) out.inverse.previous = fix(out.inverse.previous)
+    }
+    if (out.inverse.type === 'updateProduct') {
+      out.inverse.product = fixProductImage(out.inverse.product, current?.products)
+      out.inverse.previous = fixProductImage(out.inverse.previous, current?.products)
     }
     return out
   })

@@ -9,14 +9,18 @@ import { useStackData } from './data/useStackData'
 import { StackRenderer } from './engine/StackRenderer'
 import { RuntimeContext, type Runtime } from './engine/runtime'
 import { seedStarters } from './data/seed'
+import { ensureReturningFlag, setReturningFlag } from './landing/returningFlag'
+import { chooseScreen } from './landing/routing'
 import type { Component, Stack } from './schema/stack'
 import { detectAndDecodeFragment, type LinkDecodeResult } from './share/linkHandler'
 import { sendOrder } from './share/orderForm'
 import { buildOrderFormUrl } from './share/orderForm'
 import { shareStack } from './share/stackShare'
+import { BottomBar } from './ui/BottomBar'
 import { ChatEditor } from './ui/ChatEditor'
 import { EditSheet } from './ui/EditSheet'
 import { HomeDashboard } from './ui/HomeDashboard'
+import { LandingPage } from './ui/LandingPage'
 import { OfflineBadge } from './ui/OfflineBadge'
 import { OrderFormViewer } from './ui/OrderFormViewer'
 import { OrderImportSheet } from './ui/OrderImportSheet'
@@ -59,13 +63,19 @@ const bar: React.CSSProperties = {
   marginBottom: 8,
 }
 
+// A transformed ancestor becomes the containing block of the drawer's `position: fixed`.
+const LIFT_CSS = `
+.chat-lift { position: fixed; left: 0; right: 0; top: 0; bottom: calc(58px + env(safe-area-inset-bottom, 0px)); transform: translateZ(0); pointer-events: none; z-index: 29; }
+.chat-lift > * { pointer-events: auto; }
+`
+
 function ToolButton({ label, onClick, active }: { label: string; onClick: () => void; active?: boolean }) {
   return (
     <button
       type="button"
       className="retro-btn"
       onClick={onClick}
-      style={{ minHeight: 44, padding: '0 10px', background: active ? '#000' : '#fff', color: active ? '#fff' : '#000' }}
+      style={{ minHeight: 44, minWidth: 44, padding: '0 10px', background: active ? '#000' : '#fff', color: active ? '#fff' : '#000' }}
     >
       {label}
     </button>
@@ -126,22 +136,22 @@ function StackScreen({
 
   return (
     <>
-      <div style={bar}>
-        <ToolButton label="⌂ HOME" onClick={onHome} />
-        <ToolButton label="EDIT" active={buildMode} onClick={() => setBuildMode((b) => !b)} />
-        <ToolButton label="HISTORY" onClick={() => setHistory(true)} />
-        <ToolButton label="SHARE" onClick={() => void share()} />
-        <ToolButton label="ORDER FORM" onClick={() => void shareOrderForm()} />
-        <ToolButton label="IMPORT" onClick={() => setImporting(true)} />
-        <ToolButton label="SHOP" onClick={() => setShopOpen(true)} />
-        {stack.storefront && <ToolButton label="PUBLISH" onClick={() => setPublishing(true)} />}
-        {stack.storefront && (
-          <ToolButton
-            label={inbox.newCount > 0 ? `ORDERS (${inbox.newCount})` : 'ORDERS'}
-            onClick={() => setOrdersOpen(true)}
-          />
-        )}
-      </div>
+      <BottomBar
+        onHome={onHome}
+        buildMode={buildMode}
+        onToggleBuildMode={() => setBuildMode((b) => !b)}
+        onShop={() => setShopOpen(true)}
+        hasStorefront={Boolean(stack.storefront)}
+        newOrderCount={inbox.newCount}
+        onOrders={() => setOrdersOpen(true)}
+        moreActions={{
+          history: () => setHistory(true),
+          share: () => void share(),
+          orderForm: () => void shareOrderForm(),
+          import: () => setImporting(true),
+          publish: stack.storefront ? () => setPublishing(true) : undefined,
+        }}
+      />
       {shopOpen && (
         <ShopEditor stack={stack} stackId={row.id} db={db} onSaved={setNotice} onClose={() => setShopOpen(false)} />
       )}
@@ -178,16 +188,19 @@ function StackScreen({
           onClose={() => setImporting(false)}
         />
       )}
-      <div style={{ height: 120 }} />
-      {/* Hidden, not unmounted, so the conversation survives closing a sheet. */}
-      <div style={{ display: sheetOpen ? 'none' : 'contents' }}>
+      {/* Room for the chat drawer (120) plus the fixed bottom bar (58) and the safe area. */}
+      <div style={{ height: 'calc(178px + env(safe-area-inset-bottom, 0px))' }} />
+      {/* Hidden, not unmounted, so the conversation survives closing a sheet. The lifted layer
+          re-bases the drawer's fixed bottom edge to sit above the bar. */}
+      <style>{LIFT_CSS}</style>
+      <div className="chat-lift" style={{ display: sheetOpen ? 'none' : 'block' }}>
         <ChatEditor stackId={row.id} db={db} />
       </div>
     </>
   )
 }
 
-function HomeScreen({
+export function HomeScreen({
   stacks,
   onOpen,
   setNotice,
@@ -261,11 +274,19 @@ export default function App() {
   const [currentId, setCurrentId] = useState<string | null>(null)
   const stacks = useStacks()
   const current = useStackRow(currentId)
+  // null until the Returning_Flag has been read (REQ-1.1, 2.1, 2.4).
+  const [returning, setReturning] = useState<boolean | null>(null)
+
+  const markReturning = (): void => {
+    setReturning(true)
+    void setReturningFlag(db)
+  }
 
   // Request persistent storage once, and install the starter app on first launch.
   useEffect(() => {
     void requestPersistentStorage(db, setNotice)
     void seedStarters(db)
+    void ensureReturningFlag(db).then(setReturning, () => setReturning(false))
   }, [])
 
   // Detect a share link once on mount; nothing is written until the user agrees.
@@ -281,6 +302,13 @@ export default function App() {
     history.replaceState(null, '', window.location.pathname + window.location.search)
   }
 
+  const screen = chooseScreen({
+    linkKind: link?.kind ?? null,
+    hasCurrentStack: current !== null,
+    returning,
+    stacksLoaded: stacks !== null,
+  })
+
   return (
     <main className="dither min-h-full flex items-start justify-center p-4">
       <OfflineBadge />
@@ -293,25 +321,40 @@ export default function App() {
             </button>
           </div>
         )}
-        {link?.kind === 'orderForm' ? (
+        {screen === 'orderForm' && link?.kind === 'orderForm' ? (
           <OrderFormViewer
             catalog={link.catalog}
             onSend={(order) => void sendOrder(link.catalog, order).catch((e: unknown) => setNotice(e instanceof Error ? e.message : 'Could not open WhatsApp.'))}
           />
-        ) : link?.kind === 'stack' ? (
+        ) : screen === 'sharePreview' && link?.kind === 'stack' ? (
           <SharePreviewCard
             stack={link.stack}
             db={db}
             onAdd={() => {
+              markReturning()
               clearLink()
               setCurrentId(null)
             }}
             onDismiss={clearLink}
           />
-        ) : current ? (
+        ) : screen === 'stack' && current ? (
           <StackScreen key={current.id} row={current} onHome={() => setCurrentId(null)} setNotice={setNotice} />
-        ) : stacks ? (
+        ) : screen === 'home' && stacks ? (
           <HomeScreen stacks={stacks} onOpen={setCurrentId} setNotice={setNotice} />
+        ) : screen === 'landing' ? (
+          <LandingPage
+            db={db}
+            onCreated={(id, message) => {
+              markReturning()
+              setCurrentId(id)
+              if (message) setNotice(message)
+            }}
+            onOpenStack={(id) => {
+              setReturning(true)
+              setCurrentId(id)
+            }}
+            onSeeMyApps={markReturning}
+          />
         ) : null}
       </div>
     </main>

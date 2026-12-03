@@ -36,6 +36,8 @@ export function StatusTimeline({ status }: { status: OrderStatus }) {
         return (
           <li key={step} className={cls} aria-current={i === currentIndex ? 'step' : undefined}>
             {STEP_LABELS[step]}
+            {i === currentIndex && <span className="ps-timeline__state">Current</span>}
+            {i < currentIndex && <span className="ps-timeline__state">Done</span>}
           </li>
         )
       })}

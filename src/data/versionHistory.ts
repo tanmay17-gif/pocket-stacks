@@ -7,6 +7,17 @@ import {
   getVersionsForStack,
 } from './repositories/stackVersionsRepo'
 import { getStack, saveStack } from './repositories/stacksRepo'
+import { garbageCollectUnreferencedImages } from '../photos/imageStore'
+
+/** REQ-10.6/10.7: best-effort cleanup after the history changed. A failure here
+ *  (e.g. storage error) must not undo an already-committed edit. */
+async function collectGarbage(db: PocketStacksDB, stackId: string): Promise<void> {
+  try {
+    await garbageCollectUnreferencedImages(db, stackId)
+  } catch {
+    // Unreferenced rows are harmless and are collected on the next change.
+  }
+}
 
 // ── DS-HIST: pure patch application (REQ-5.1, REQ-5.2) ───────────────────────
 
@@ -146,6 +157,7 @@ export async function applyPatch(
     await addVersion(db, { stackId, patch, inversePatch, createdAt: now })
     await saveStack(db, { ...row, stack: updated })
   })
+  await collectGarbage(db, stackId)
 }
 
 /**
@@ -172,6 +184,7 @@ export async function undoLastPatch(
     await saveStack(db, { ...row, stack: reverted })
     await deleteVersion(db, latest.id)
   })
+  await collectGarbage(db, stackId)
 }
 
 /**
@@ -207,4 +220,5 @@ export async function restoreToVersion(
     await saveStack(db, { ...row, stack: restored })
     await db.stackVersions.bulkDelete(newer.map((v) => v.id))
   })
+  await collectGarbage(db, stackId)
 }

@@ -6,6 +6,7 @@
 import { DynamoDBClient } from '@aws-sdk/client-dynamodb'
 import {
   DynamoDBDocumentClient,
+  DeleteCommand,
   GetCommand,
   PutCommand,
   QueryCommand,
@@ -14,6 +15,7 @@ import {
 } from '@aws-sdk/lib-dynamodb'
 import type { OrderStatus } from '../../src/storefront/api/contract'
 import type {
+  ImageItem,
   OrderStoreAdapter,
   StoredOrder,
   StoredStorefront,
@@ -27,6 +29,7 @@ function errorName(e: unknown): string {
 
 const shopKey = (slug: string) => `SHOP#${slug}`
 const orderSk = (orderId: string) => `ORDER#${orderId}`
+const imageSk = (imageId: string) => `IMAGE#${imageId}`
 const idempSk = (clientRequestId: string) => `IDEMP#${clientRequestId}`
 
 function stripKeys(item: Item): Item {
@@ -191,6 +194,82 @@ export class DdbAdapter implements OrderStoreAdapter {
       if (errorName(e) === 'ConditionalCheckFailedException') return { ok: false }
       throw e
     }
+  }
+
+  /** Image_Item beside META and ORDER# rows: sk `IMAGE#<imageId>`, bytes as a Binary attribute. */
+  async putImageItem(slug: string, imageId: string, item: ImageItem): Promise<void> {
+    await this.doc.send(
+      new PutCommand({
+        TableName: this.table,
+        Item: { pk: shopKey(slug), sk: imageSk(imageId), ...item },
+      }),
+    )
+  }
+
+  async getImageItem(slug: string, imageId: string): Promise<ImageItem | undefined> {
+    const res = await this.doc.send(
+      new GetCommand({
+        TableName: this.table,
+        Key: { pk: shopKey(slug), sk: imageSk(imageId) },
+        ConsistentRead: true,
+      }),
+    )
+    if (!res.Item) return undefined
+    const { bytes, mimeType, byteSize, createdAt } = res.Item as Item
+    return {
+      bytes: new Uint8Array(bytes as Uint8Array),
+      mimeType: String(mimeType),
+      byteSize: Number(byteSize),
+      createdAt: String(createdAt),
+    }
+  }
+
+  async deleteImageItem(slug: string, imageId: string): Promise<void> {
+    await this.doc.send(
+      new DeleteCommand({ TableName: this.table, Key: { pk: shopKey(slug), sk: imageSk(imageId) } }),
+    )
+  }
+
+  async countImageItems(slug: string): Promise<number> {
+    let total = 0
+    let startKey: Record<string, unknown> | undefined
+    do {
+      const res = await this.doc.send(
+        new QueryCommand({
+          TableName: this.table,
+          KeyConditionExpression: 'pk = :pk AND begins_with(sk, :prefix)',
+          ExpressionAttributeValues: { ':pk': shopKey(slug), ':prefix': 'IMAGE#' },
+          Select: 'COUNT',
+          ConsistentRead: true,
+          ExclusiveStartKey: startKey,
+        }),
+      )
+      total += res.Count ?? 0
+      startKey = res.LastEvaluatedKey
+    } while (startKey)
+    return total
+  }
+
+  async deleteAllImageItems(slug: string): Promise<void> {
+    let startKey: Record<string, unknown> | undefined
+    do {
+      const res = await this.doc.send(
+        new QueryCommand({
+          TableName: this.table,
+          KeyConditionExpression: 'pk = :pk AND begins_with(sk, :prefix)',
+          ExpressionAttributeValues: { ':pk': shopKey(slug), ':prefix': 'IMAGE#' },
+          ProjectionExpression: 'pk, sk',
+          ConsistentRead: true,
+          ExclusiveStartKey: startKey,
+        }),
+      )
+      for (const item of res.Items ?? []) {
+        await this.doc.send(
+          new DeleteCommand({ TableName: this.table, Key: { pk: item.pk, sk: item.sk } }),
+        )
+      }
+      startKey = res.LastEvaluatedKey
+    } while (startKey)
   }
 
   async incrementCounter(key: string, windowKey: string, ttl: number): Promise<number> {

@@ -1,17 +1,15 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { Storefront } from '../../schema/stack'
 import { OrderIdSchema } from '../api/contract'
 import { fetchPublicStorefront, ShopNotFoundError } from '../api/storefrontClient'
-import { applyTheme, DEFAULT_THEME, resolveTheme, resolveThemeId } from '../theme/themes'
 import { cartDisplayTotal, cartItemCount, type CartLine } from './cart'
 import { CartSheet } from './CartSheet'
 import { formatMinorUnits } from './formatMoney'
-import { groupByCategory } from './groupByCategory'
-import { QuantityStepper } from './QuantityStepper'
 import { recallOrderIds, rememberOrder } from './orderMemory'
 import { isValidSlugFormat } from './slug'
+import { StorefrontView } from './StorefrontView'
+import { ThemedRoot } from './ThemedRoot'
 import { TrackingPage } from './TrackingPage'
-import './customerPage.css'
 
 type Load =
   | { kind: 'loading' }
@@ -50,18 +48,12 @@ function Message({ children, onRetry }: { children: string; onRetry?: () => void
 export function CustomerPage() {
   const initial = readCustomerParams(window.location.search)
   const slug = isValidSlugFormat(initial.slug) ? initial.slug : null
-  const rootRef = useRef<HTMLDivElement>(null)
   const [load, setLoad] = useState<Load>(slug ? { kind: 'loading' } : { kind: 'notFound' })
   const [attempt, setAttempt] = useState(0)
   const [cart, setCart] = useState<CartLine[]>([])
   const [sheetOpen, setSheetOpen] = useState(false)
   const [trackingId, setTrackingId] = useState<string | null>(initial.orderId)
   const [banner, setBanner] = useState<string | null>(null)
-
-  // Default theme first so loading and not-found screens are styled (REQ-13.9).
-  useLayoutEffect(() => {
-    if (rootRef.current) applyTheme(rootRef.current, DEFAULT_THEME)
-  }, [])
 
   // A malformed slug never causes a request (REQ-10.9).
   useEffect(() => {
@@ -82,11 +74,8 @@ export function CustomerPage() {
     }
   }, [slug, attempt])
 
-  const themeId = load.kind === 'ready' ? load.storefront.themeId : undefined
-  useLayoutEffect(() => {
-    if (rootRef.current && themeId !== undefined) applyTheme(rootRef.current, resolveTheme(themeId))
-  }, [themeId])
-
+  // Before the storefront loads, the fallback theme styles the loading and not-found screens (REQ-13.9).
+  const themeId = load.kind === 'ready' ? load.storefront.themeId : ''
   // Dev builds label local test data. The branch is static so production drops it (REQ-11.5).
   useEffect(() => {
     if (import.meta.env.VITE_LOCAL_DEV === '1') {
@@ -120,52 +109,31 @@ export function CustomerPage() {
     if (load.kind !== 'ready') return null
     const { storefront } = load
     const count = cartItemCount(cart)
-    const groups = groupByCategory(storefront.products)
     const remembered = recallOrderIds(slug)[0]
     return (
       <>
         <div className={count > 0 ? 'ps-page ps-page--with-bar' : 'ps-page'}>
-          <header className="ps-header">
-            <h1>{storefront.shopName}</h1>
-            {storefront.tagline && <p className="ps-tagline">{storefront.tagline}</p>}
-          </header>
-          {remembered && (
-            <p>
-              <button
-                type="button"
-                className="ps-btn ps-btn--secondary"
-                onClick={() => {
-                  setAddress(slug, remembered)
-                  setTrackingId(remembered)
-                }}
-              >
-                Track my last order
-              </button>
-            </p>
-          )}
-          {groups.map((g) => (
-            <section key={g.category} className="ps-category" aria-label={g.category}>
-              <h2>{g.category}</h2>
-              <ul className="ps-grid">
-                {g.products.map((p) => (
-                  <li key={p.id} className={p.available ? 'ps-card' : 'ps-card ps-card--unavailable'}>
-                    {p.emoji && (
-                      <span className="ps-card__emoji" aria-hidden="true">
-                        {p.emoji}
-                      </span>
-                    )}
-                    <h3 className="ps-card__name">{p.name}</h3>
-                    {p.description && <p className="ps-card__desc">{p.description}</p>}
-                    <p className="ps-card__price">{formatMinorUnits(p.priceMinorUnits, storefront.currency)}</p>
-                    <div className="ps-card__footer">
-                      {!p.available && <span className="ps-unavailable-label">Unavailable</span>}
-                      <QuantityStepper product={p} cart={cart} onCartChange={setCart} />
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ))}
+          <StorefrontView
+            storefront={storefront}
+            cart={cart}
+            onCartChange={setCart}
+            photo={{ kind: 'api', slug }}
+          >
+            {remembered && (
+              <p>
+                <button
+                  type="button"
+                  className="ps-btn ps-btn--secondary"
+                  onClick={() => {
+                    setAddress(slug, remembered)
+                    setTrackingId(remembered)
+                  }}
+                >
+                  Track my last order
+                </button>
+              </p>
+            )}
+          </StorefrontView>
         </div>
         {count > 0 && !sheetOpen && (
           <div className="ps-bar">
@@ -201,9 +169,9 @@ export function CustomerPage() {
   })()
 
   return (
-    <div ref={rootRef} className="ps-root" data-theme={resolveThemeId(themeId ?? '')}>
+    <ThemedRoot themeId={themeId}>
       {banner && <p className="ps-banner">{banner}</p>}
       {body}
-    </div>
+    </ThemedRoot>
   )
 }

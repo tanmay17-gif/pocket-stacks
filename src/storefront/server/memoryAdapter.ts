@@ -1,11 +1,12 @@
 import type { OrderStatus } from '../api/contract'
-import type { OrderStoreAdapter, StoredOrder, StoredStorefront } from './adapter'
+import type { ImageItem, OrderStoreAdapter, StoredOrder, StoredStorefront } from './adapter'
 
 /** In-memory OrderStoreAdapter with the same conditional semantics as DynamoDB. For tests and dev. */
 export class MemoryAdapter implements OrderStoreAdapter {
   private storefronts = new Map<string, StoredStorefront>()
   private orders = new Map<string, StoredOrder>() // key: `${slug}#${orderId}`
   private idempotency = new Map<string, string>() // key: `${slug}#${clientRequestId}` -> orderId
+  private images = new Map<string, ImageItem>() // key: `${slug}#${imageId}`
   private counters = new Map<string, { count: number; ttl: number }>()
 
   async getStorefront(slug: string): Promise<StoredStorefront | undefined> {
@@ -68,6 +69,29 @@ export class MemoryAdapter implements OrderStoreAdapter {
     item.status = next
     item.updatedAt = now
     return { ok: true, order: structuredClone(item) }
+  }
+
+  async putImageItem(slug: string, imageId: string, item: ImageItem): Promise<void> {
+    this.images.set(`${slug}#${imageId}`, { ...item, bytes: item.bytes.slice() })
+  }
+
+  async getImageItem(slug: string, imageId: string): Promise<ImageItem | undefined> {
+    const item = this.images.get(`${slug}#${imageId}`)
+    return item ? { ...item, bytes: item.bytes.slice() } : undefined
+  }
+
+  async deleteImageItem(slug: string, imageId: string): Promise<void> {
+    this.images.delete(`${slug}#${imageId}`)
+  }
+
+  async countImageItems(slug: string): Promise<number> {
+    let n = 0
+    for (const k of this.images.keys()) if (k.startsWith(`${slug}#`)) n++
+    return n
+  }
+
+  async deleteAllImageItems(slug: string): Promise<void> {
+    for (const k of [...this.images.keys()]) if (k.startsWith(`${slug}#`)) this.images.delete(k)
   }
 
   async incrementCounter(key: string, windowKey: string, ttl: number): Promise<number> {

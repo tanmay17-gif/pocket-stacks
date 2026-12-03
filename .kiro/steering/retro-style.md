@@ -1,9 +1,13 @@
 ---
 inclusion: fileMatch
-fileMatchPattern: ["src/ui/**", "src/engine/components/**", "src/styles/**", "src/bills/**"]
+fileMatchPattern: ["src/ui/**", "src/landing/**", "src/engine/components/**", "src/styles/**", "src/bills/**", "src/storefront/theme/themes.ts"]
 ---
 
 # Retro style guide
+## Scope
+- This guide covers the Classic theme (`classic` in `src/storefront/theme/themes.ts`) and the builder's own identity: app shell, landing page, SHOP editor, sheets, bottom bar and More menu.
+- The other storefront themes (Modern Clean, Warm Café, Bold Street, Dark Pro) are not bound by the retro palette. Their rules are in `storefront-themes.md`.
+- Builder screens keep this style even when they preview another theme. The preview applies its theme variables to the preview container only.
 
 The look evokes 1987 black-and-white personal computing. The engine underneath is modern. Evoke the era; never copy Apple assets.
 

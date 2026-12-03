@@ -16,7 +16,7 @@ It revives the 1980s idea of personal apps made of "cards" grouped into "stacks"
 ## The golden rule: online to build, offline to use
 - The AI is used only while building or editing a stack. Everything else works with no internet.
 - Never add a network call to normal use: no sync, no login, no analytics, no telemetry.
-- One exception: published storefronts and customer orders may be stored in the cloud (DynamoDB). Everything else (stacks, records, bills, backups, version history) stays on the device.
+- One exception: published storefronts, the photos of products on a published storefront, and customer orders may be stored in the cloud (DynamoDB). Photos are deleted from the cloud when the owner unpublishes. Everything else (stacks, records, bills, backups, version history, AI prompts) stays on the device. The AI never receives photos.
 - Publishing is always an explicit owner action with a confirmation that lists what becomes public. The only background network call allowed is the orders poll for a stack that has a published storefront.
 - Customers open a storefront link with no install and no login. No payments are handled in the app.
 - WhatsApp delivery is handed to the phone's share menu or a `wa.me` link. The app never sends messages itself.
@@ -34,9 +34,12 @@ It revives the 1980s idea of personal apps made of "cards" grouped into "stacks"
 6. WhatsApp: share a whole stack by link, customer order form with order-code import, PDF bills and reminders.
 7. Two polished starter stacks: Tailor Tracker and Quiz Maker.
 8. Live storefront: the owner taps Publish, gets a mini-website link and QR code to share on WhatsApp. Customers browse, add to cart and order. The owner sees the order in the app and the customer sees status changes on the same link.
+9. Landing page: first-time visitors see a headline, a build box with a microphone, example chips, a gallery of four ready-made businesses (café, tailor, salon, grocery), three steps and a privacy note. Returning users see their apps first.
+10. Storefront themes: five themes (Classic 1-bit, Modern Clean, Warm Café, Bold Street, Dark Pro) with a live preview in SHOP. The AI picks a theme and can change it by chat.
+11. Product photos: one optional photo per product, resized and compressed on the device, stored in IndexedDB, uploaded only when the product is published. Emoji stays as the fallback.
 
 ## Naming and legal
-- Never use the word "HyperCard" in code, UI, assets, docs shown to users, or store text. It is a trademark.
+- Never use the name of the 1987 product that inspired the card-and-stack idea in code, UI, assets, docs, hooks or store text. It is a trademark. Tests that scan for it build the name from parts.
 - Use only open-licensed fonts, icons and sounds. Record each license in `CREDITS.md`.
 - Do not copy Apple artwork, fonts (Chicago, Geneva), icons or sounds. Evoke the era, do not clone it.
 

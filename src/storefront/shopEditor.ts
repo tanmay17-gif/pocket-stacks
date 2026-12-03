@@ -4,7 +4,7 @@
  */
 import type { Patch } from '../data/db'
 import { StorefrontSchema, type Product, type Stack, type Storefront } from '../schema/stack'
-import { DEFAULT_THEME_ID, THEMES } from './theme/themes'
+import { FALLBACK_THEME_ID, LEGACY_THEME_MAP, THEME_REGISTRY } from './theme/themes'
 
 export const MAX_PRODUCTS = 50
 export const CURRENCIES = ['INR', 'USD', 'EUR', 'GBP', 'AED', 'SGD', 'AUD', 'CAD'] as const
@@ -18,6 +18,8 @@ export interface ProductDraft {
   category: string
   emoji: string
   available: boolean
+  /** Image_Id of the product photo, if any. Photo bytes live in the Image_Store. */
+  imageId?: string
 }
 
 export interface ShopDraft {
@@ -74,7 +76,7 @@ export function newProductId(existing: readonly { id: string }[]): string {
 export function defaultStorefront(stack: Stack): Storefront {
   return {
     shopName: stack.settings?.shopName?.trim() || stack.name,
-    themeId: DEFAULT_THEME_ID,
+    themeId: FALLBACK_THEME_ID,
     currency: stack.settings?.currency ?? 'INR',
     whatsapp: normalizeWhatsapp(stack.settings?.whatsapp ?? ''),
     products: [],
@@ -90,6 +92,7 @@ export function storefrontToDraft(sf: Storefront): ShopDraft {
     whatsapp: sf.whatsapp,
     themeId: sf.themeId,
     products: sf.products.map((p) => ({
+      ...(p.imageId !== undefined ? { imageId: p.imageId } : {}),
       id: p.id,
       name: p.name,
       description: p.description,
@@ -112,7 +115,7 @@ export function draftToStorefront(draft: ShopDraft): DraftResult {
   if (whatsapp.length < 8 || whatsapp.length > 15) {
     errors.push('Enter your WhatsApp number with country code, for example 919876543210.')
   }
-  if (!Object.hasOwn(THEMES, draft.themeId)) errors.push('Pick a theme from the list.')
+  if (!Object.hasOwn(THEME_REGISTRY, draft.themeId) && !Object.hasOwn(LEGACY_THEME_MAP, draft.themeId)) errors.push('Pick a theme from the list.')
   if (draft.products.length > MAX_PRODUCTS) errors.push(`A shop can have up to ${MAX_PRODUCTS} products.`)
 
   const digits = currencyDigits(currency)
@@ -141,6 +144,7 @@ export function draftToStorefront(draft: ShopDraft): DraftResult {
       }
       const emoji = d.emoji.trim()
       if (emoji) product.emoji = emoji
+      if (d.imageId !== undefined) product.imageId = d.imageId
       products.push(product)
     }
   })
