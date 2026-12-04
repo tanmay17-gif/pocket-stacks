@@ -149,15 +149,15 @@ describe('SHOP photo and theme flow', () => {
     expect(JSON.stringify(await stored(db))).toBe(before)
   })
 
-  it('shows the emoji and no error for an orphaned imageId, in the preview, the summary and publish', async () => {
+  it('shows a Drawn_Pattern and no error for an orphaned imageId, in the preview, the summary and publish', async () => {
     const { db, stack } = await setup()
     const draft = withProduct(storefrontToDraft(stack.storefront!), 0, { imageId: ORPHAN })
     expect(await getImage(db, ORPHAN)).toBeUndefined()
     const sf = draftToPreviewStorefront(draft)
-    // No local address resolves, so the preview falls back to the emoji.
+    // No local address resolves, so the preview falls back to the Drawn_Pattern.
     const html = renderToStaticMarkup(createElement(ThemePreview, { themeId: draft.themeId, draft: sf, photos: new Map() }))
     expect(html).not.toContain('<img')
-    expect(html).toContain(stack.storefront!.products[0]!.emoji!)
+    expect(html).toContain('data-pattern=')
 
     const storage = new FakeStorage()
     setStorefrontTransport(createLocalDevApi({ storage, channel: undefined, publicBaseUrl: 'http://x/' }).api)

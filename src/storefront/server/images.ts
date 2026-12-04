@@ -21,7 +21,7 @@ import {
 import { hashToken, toHex, verifyToken } from './token'
 
 /** Photos per shop (Requirement 12.11). */
-export const MAX_IMAGES_PER_SHOP = 50
+export const MAX_IMAGES_PER_SHOP = 51
 
 export interface ImageServiceDeps {
   adapter: OrderStoreAdapter

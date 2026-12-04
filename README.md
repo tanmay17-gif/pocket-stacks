@@ -35,6 +35,16 @@ npm test
 ```
 For AI chat in `npm run dev`, copy `infra/.env.example` to `infra/.env` and set `GEMINI_API_KEY` (free key from Google AI Studio) and `GEMINI_MODEL_ID`. Restart the dev server after editing it.
 
+## Limits
+Set in `src/storefront/server/service.ts`, `images.ts` and `infra/`. `AI_DAILY_CAP` and `MAX_LIVE_SHOPS` are SAM parameters in `infra/template.yaml`.
+
+- **Live shops:** 2 per device, 500 in total (`MAX_LIVE_SHOPS`). Closing a shop frees its slot. Over a limit, publishing answers 409 `shop_limit`. Updates, orders and photos for existing shops are never blocked.
+- **Publishing:** 10 per hour per IP.
+- **Orders:** 20 per 10 minutes per IP, and 100 per 10 minutes per shop.
+- **Photos:** 30 uploads per 10 minutes per IP and 60 per 10 minutes per shop; 51 photos per shop; 40 KB per photo.
+- **AI:** 10 requests per minute per device, and `AI_DAILY_CAP` per day in total (default 300).
+- **API throttling:** 10 requests per second, burst 20 (`ThrottlingRateLimit`, `ThrottlingBurstLimit`).
+
 ## How it's built with Kiro
 
 Steering docs live in [`.kiro/steering`](.kiro/steering), specs in [`.kiro/specs`](.kiro/specs), and agent hooks in [`.kiro/hooks`](.kiro/hooks). A full write-up will be added before submission.

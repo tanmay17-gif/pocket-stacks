@@ -10,7 +10,7 @@ export function buildPhotoUrl(baseUrl: string, slug: string, imageId: string | u
 
 /**
  * Resolves the address of one product photo. Production builds use the API URL; local-dev builds ask
- * the Local_Dev_API for a `data:` address. `undefined` means "show the emoji or placeholder".
+ * the Local_Dev_API for a `data:` address. `undefined` means "show the Drawn_Pattern".
  */
 export function useApiPhotoSrc(slug: string | undefined, imageId: string | undefined): string | undefined {
   const [localSrc, setLocalSrc] = useState<{ key: string; src: string } | undefined>(undefined)
@@ -30,4 +30,12 @@ export function useApiPhotoSrc(slug: string | undefined, imageId: string | undef
   if (slug === undefined) return undefined
   if (local) return localSrc && localSrc.key === key ? localSrc.src : undefined
   return buildPhotoUrl(getApiBaseUrl(), slug, imageId)
+}
+
+/**
+ * Resolves the address of the shop's cover photo, the same way as a product photo (the cover is stored and
+ * served like any other image). `undefined` means "use the next hero fallback".
+ */
+export function useCoverPhotoSrc(slug: string | undefined, coverImageId: string | undefined): string | undefined {
+  return useApiPhotoSrc(slug, coverImageId)
 }

@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { CANONICAL_THEME_IDS, THEME_REGISTRY, THEME_VAR_NAMES, type ThemeDefinition } from './themes'
+import { CANONICAL_THEME_IDS, THEME_REGISTRY, THEME_VAR_NAMES, type ThemeDefinition, type ThemeLayout } from './themes'
 
 const themes: ThemeDefinition[] = CANONICAL_THEME_IDS.map((id) => THEME_REGISTRY[id])
 
@@ -44,10 +44,9 @@ describe('Theme_Registry', () => {
     }
   })
 
-  it('has both layouts and at least three header styles', () => {
-    const layouts = new Set(themes.map((t) => t.layout))
-    expect(layouts.has('grid')).toBe(true)
-    expect(layouts.has('list')).toBe(true)
+  it('gives every theme a layout from the ThemeLayout set and at least three header styles', () => {
+    const allowed: ThemeLayout[] = ['grid', 'list', 'stack', 'editorial', 'menu', 'poster', 'filmstrip']
+    for (const t of themes) expect(allowed, `${t.id} layout`).toContain(t.layout)
     expect(new Set(themes.map((t) => t.headerStyle)).size).toBeGreaterThanOrEqual(3)
   })
 

@@ -1,0 +1,128 @@
+/* Card layouts and scenes (living-stack 9.2). 1-bit ink on paper, using the --ls-* properties only. */
+.ls-card__split { display: grid; grid-template-columns: 1fr; gap: 12px; min-height: 0; align-content: start; }
+.ls-card__text { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.ls-card__line { margin: 0; }
+.ls-card__art {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 0;
+  color: var(--ls-ink);
+}
+.ls-card__art > svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-width: 320px;
+  max-height: 30dvh;
+  image-rendering: pixelated;
+  shape-rendering: crispEdges;
+}
+@media (min-width: 720px) {
+  .ls-card__split { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: center; }
+  .ls-card__art > svg { max-height: none; max-width: 380px; }
+}
+
+/* Card 1 */
+.ls-btn--block { flex: 1 1 100%; min-height: 52px; font-size: 18px; }
+/* Phones: Build my shop and Speak share one row. Build stays the larger; a label wraps rather than clips. */
+@media (max-width: 719px) {
+  .ls-build .ls-row { flex-wrap: nowrap; gap: 8px; align-items: stretch; }
+  .ls-build .ls-row > .ls-btn {
+    min-width: 0;
+    padding: 4px 8px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.15;
+    text-align: center;
+    flex: 1 1 0;
+  }
+  .ls-build .ls-row > .ls-btn--block { flex: 2 1 0; min-height: var(--ls-tap); font-size: 17px; }
+}
+@media (max-height: 700px) {
+  .ls-chips li:nth-child(n + 3) { display: none; }
+}
+
+/* Card 3: one compact row of looks, then a preview that fills the card. */
+.ls-theme-demo { flex: 1 1 auto; min-height: 0; }
+.ls-theme-demo__row { flex-wrap: nowrap; overflow-x: auto; flex: 0 0 auto; padding-bottom: 4px; }
+.ls-theme-demo__row .ls-theme-demo__choice { flex: 0 0 auto; min-height: var(--ls-tap); white-space: nowrap; }
+.ls-theme-demo__demo { flex: 1 1 0; min-height: 120px; max-height: none; overflow: hidden; }
+/* The preview fills the Card body and is clipped to it, so only the preview's top (hero, products) shows. */
+.ls-card__main:has(> .ls-theme-demo) { display: flex; flex-direction: column; overflow: hidden; }
+@media (max-width: 719px) {
+  .ls-theme-demo__demo .ps-hero { max-height: 88px; overflow: hidden; }
+}
+/* Product names in the preview wrap between words only, never inside one ("Espresso" stays whole). */
+.ls-theme-demo__demo .ps-card__name { overflow-wrap: normal; word-break: normal; hyphens: none; min-width: min-content; }
+/* Card 2 on short phones: a tighter scene and a smaller drawing so the Card needs no inner scroll. */
+@media (max-width: 719px) and (max-height: 700px) {
+  .ls-say__scene { min-height: 0; padding: 8px; }
+  .ls-say .ls-card__art > svg { max-height: 16dvh; }
+}
+
+/* Card 4: four shop fronts in a street, standing on one ground line. */
+.ls-gallery { gap: 12px; }
+.ls-gallery__street {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 6px;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  align-items: end;
+  border-bottom: var(--ls-border) solid var(--ls-ink);
+}
+.ls-gallery__street > li { min-width: 0; }
+.ls-gallery__shop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  min-height: var(--ls-tap);
+  padding: 2px;
+  background: var(--ls-paper);
+  color: var(--ls-ink);
+  border: var(--ls-border) solid transparent;
+  border-radius: 0;
+  cursor: pointer;
+}
+.ls-gallery__shop:hover, .ls-gallery__shop:focus-visible { border-color: var(--ls-ink); background: var(--ls-dither); }
+.ls-gallery__shop:active { transform: translateY(2px); }
+.ls-gallery__scene { display: block; width: 100%; height: auto; max-height: none; image-rendering: pixelated; }
+.ls-gallery__name { font-weight: 700; font-size: 12px; line-height: 1.2; }
+@media (min-width: 720px) {
+  .ls-gallery__name { font-size: 15px; }
+  .ls-gallery__street { gap: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ls-gallery__shop:active { transform: none; }
+}
+/* Phones: a 2x2 street that fills the card body. Each row stands on its own ground line and the
+   shop fronts scale to the space left, so the card body never scrolls. */
+@media (max-width: 719px) {
+  .ls-card__main:has(> .ls-gallery) { display: flex; flex-direction: column; overflow: hidden; }
+  .ls-gallery { flex: 1 1 0; min-height: 0; gap: 8px; }
+  .ls-gallery .ls-card-heading { margin-bottom: 0; }
+  .ls-gallery__street {
+    flex: 1 1 0;
+    min-height: 0;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+    gap: 8px 10px;
+    padding: 0;
+    border-bottom: 0;
+    align-items: stretch;
+  }
+  .ls-gallery__street > li {
+    display: flex;
+    min-height: 0;
+    padding-bottom: 4px;
+    border-bottom: var(--ls-border) solid var(--ls-ink);
+  }
+  .ls-gallery__shop { flex: 1 1 auto; min-height: var(--ls-tap); height: 100%; justify-content: flex-end; gap: 2px; }
+  .ls-gallery__scene { flex: 1 1 0; min-height: 0; width: 100%; height: 100%; }
+  .ls-gallery__name { flex: 0 0 auto; font-size: 13px; }
+}

@@ -52,7 +52,7 @@ describe('PhotoField render', () => {
     const html = renderToStaticMarkup(
       createElement(ShopEditor, { stack, stackId: 'x', db: freshDb(), onSaved: () => {}, onClose: () => {} }),
     )
-    expect(html.match(/data-photo-field/g)).toHaveLength(stack.storefront!.products.length)
+    expect(html.match(/data-photo-field/g)).toHaveLength(stack.storefront!.products.length + 1) // one per product row plus the cover
   })
 })
 

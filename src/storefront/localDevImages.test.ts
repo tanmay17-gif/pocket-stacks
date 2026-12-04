@@ -101,6 +101,25 @@ describe('Local_Dev_API image routes', () => {
   })
 })
 
+describe('Local_Dev_API cover photo', () => {
+  it('returns coverImageId in the public response and deletes the cover on unpublish', async () => {
+    const storage = new FakeStorage()
+    const { api } = createLocalDevApi({ storage, publicBaseUrl: 'http://x/' })
+    const res = await api({
+      method: 'POST',
+      path: '/storefronts',
+      body: JSON.stringify({ storefront: { ...storefront, coverImageId: IMG } }),
+    })
+    const pub = res.body as { slug: string; ownerToken: string }
+    await put(api, pub.slug, pub.ownerToken, IMG, jpeg())
+    const open = await api({ method: 'GET', path: `/storefronts/${pub.slug}` })
+    expect((open.body as { storefront: { coverImageId?: string } }).storefront.coverImageId).toBe(IMG)
+    const del = await api({ method: 'DELETE', path: `/storefronts/${pub.slug}`, ownerToken: pub.ownerToken })
+    expect(del.status).toBe(200)
+    expect((await api({ method: 'GET', path: `/storefronts/${pub.slug}/images/${IMG}` })).status).toBe(404)
+  })
+})
+
 describe('shared image module', () => {
   it('localDevApi imports server/images and holds no copy of the checks', () => {
     const src = readFileSync(new URL('./localDevApi.ts', import.meta.url), 'utf8')

@@ -22,6 +22,8 @@ import {
   buildWhatsAppShareUrl,
 } from '../storefront/shareLink'
 
+import { publishErrorMessage } from './publishErrors'
+
 function QrSvg({ value }: { value: string }) {
   const matrix = encodeQr(value)
   if (!matrix) return <p className="font-body">The QR code is not available. Share the link instead.</p>
@@ -217,7 +219,7 @@ export function PublishSheet({
       setPublication(await getPublication(db, stackId))
       setPhase(next)
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Something went wrong. Try again.')
+      setError(publishErrorMessage(e))
     } finally {
       setBusy(false)
     }
@@ -232,7 +234,7 @@ export function PublishSheet({
       if (res.kind === 'unauthorized') setError(PUBLISH_AGAIN_MESSAGE)
       else setFailedPhotos(res.failedPhotoCount)
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Something went wrong. Try again.')
+      setError(publishErrorMessage(e))
     } finally {
       setBusy(false)
     }
@@ -322,7 +324,9 @@ export function PublishSheet({
           <strong>{summary.shopName}</strong>
         </p>
         {summary.tagline && <p className="font-body" style={{ margin: '0 0 4px' }}>{summary.tagline}</p>}
-        <p className="font-body" style={{ margin: '0 0 4px' }}>WhatsApp: {summary.whatsapp}</p>
+        {summary.whatsapp.trim() && (
+          <p className="font-body" style={{ margin: '0 0 4px' }}>WhatsApp: {summary.whatsapp}</p>
+        )}
         <p className="font-body" style={{ margin: '0 0 4px' }}>Currency: {summary.currency}</p>
         <ul className="font-body" style={{ margin: '0 0 8px', paddingLeft: 18 }}>
           {summary.products.map((p) => (
@@ -333,7 +337,9 @@ export function PublishSheet({
           ))}
         </ul>
         <p className="font-body" style={{ margin: '0 0 4px' }}>{summary.localRecordsNotice}</p>
-        <p className="font-body" style={{ margin: '0 0 8px' }}>{summary.whatsappNotice}</p>
+        {summary.whatsappNotice && (
+          <p className="font-body" style={{ margin: '0 0 8px' }}>{summary.whatsappNotice}</p>
+        )}
         <CopySwitch checked={allowCopy} showNote={turnedOff} onChange={changeCopy} />
         <PhotoSummary db={db} photos={summary.photosInUsePreview} notice={summary.photoNotice} />
         <button

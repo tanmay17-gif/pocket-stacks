@@ -25,6 +25,7 @@ import {
   type Order,
 } from '../api/contract'
 import type { CopyPayload } from '../../copy/makeItMine'
+import { stripImageIds } from '../../photos/stripPhotos'
 import type { Storefront } from '../../schema/stack'
 import type { OrderStoreAdapter, StoredOrder } from './adapter'
 import { generateOwnerToken, hashToken, randomBase64Url, verifyToken } from './token'
@@ -48,6 +49,10 @@ export interface ServiceOptions {
   publishLimit?: RateLimit
   orderIpLimit?: RateLimit
   orderShopLimit?: RateLimit
+  /** Live shops one device may hold. Default 2. */
+  maxShopsPerDevice?: number
+  /** Live shops in total. Default 500. */
+  maxLiveShops?: number
 }
 
 export const DEFAULT_PUBLISH_LIMIT: RateLimit = { max: 10, windowSeconds: 3600 }
@@ -56,6 +61,8 @@ export const DEFAULT_ORDER_SHOP_LIMIT: RateLimit = { max: 100, windowSeconds: 60
 /** Image_Endpoint write limits (Requirement 12.14). */
 export const DEFAULT_IMAGE_IP_LIMIT: RateLimit = { max: 30, windowSeconds: 600 }
 export const DEFAULT_IMAGE_SHOP_LIMIT: RateLimit = { max: 60, windowSeconds: 600 }
+export const DEFAULT_MAX_SHOPS_PER_DEVICE = 2
+export const DEFAULT_MAX_LIVE_SHOPS = 500
 const ORDER_TTL_SECONDS = 90 * 24 * 60 * 60
 const SLUG_ATTEMPTS = 5
 
@@ -122,6 +129,8 @@ export function createStorefrontService(adapter: OrderStoreAdapter, options: Ser
   const publishLimit = options.publishLimit ?? DEFAULT_PUBLISH_LIMIT
   const orderIpLimit = options.orderIpLimit ?? DEFAULT_ORDER_IP_LIMIT
   const orderShopLimit = options.orderShopLimit ?? DEFAULT_ORDER_SHOP_LIMIT
+  const maxPerDevice = options.maxShopsPerDevice ?? DEFAULT_MAX_SHOPS_PER_DEVICE
+  const maxLive = options.maxLiveShops ?? DEFAULT_MAX_LIVE_SHOPS
   const baseUrl = options.publicBaseUrl ?? ''
 
   /** True when the request is within the limit. Raw IPs are hashed before they become keys. */
@@ -148,12 +157,22 @@ export function createStorefrontService(adapter: OrderStoreAdapter, options: Ser
     return shop
   }
 
-  async function publish(rawBody: unknown, clientIp: string): Promise<ServiceResult> {
+  async function publish(
+    rawBody: unknown,
+    clientIp: string,
+    deviceToken?: string,
+  ): Promise<ServiceResult> {
     const parsed = parseBody(rawBody, BODY_LIMITS.publish, PublishRequestSchema)
     if (!parsed.ok) return parsed.result
     if (!(await withinLimit('publish', await ipSubject(clientIp), publishLimit))) {
       return err(429, 'rate_limited')
     }
+    // A missing or malformed device token falls back to the IP, so it never skips the per-device cap.
+    const deviceHash = await hashToken(
+      deviceToken && /^[A-Za-z0-9-]{8,64}$/.test(deviceToken) ? deviceToken : `ip:${clientIp}`,
+    )
+    const slot = await adapter.reserveLiveShop(deviceHash, maxPerDevice, maxLive)
+    if (slot !== 'ok') return err(409, 'shop_limit')
     const { storefront } = parsed.value
     const ownerToken = await generateOwnerToken()
     const tokenHash = await hashToken(ownerToken)
@@ -162,7 +181,7 @@ export function createStorefrontService(adapter: OrderStoreAdapter, options: Ser
     for (let attempt = 0; attempt < SLUG_ATTEMPTS; attempt++) {
       const slug = `${readable}-${randomSuffix()}`
       const stored = await adapter.putStorefront(
-        { slug, storefront, tokenHash, closed: false, createdAt: stamp, updatedAt: stamp },
+        { slug, storefront, tokenHash, closed: false, createdAt: stamp, updatedAt: stamp, deviceHash },
         { mustNotExist: true },
       )
       if (stored) {
@@ -174,6 +193,7 @@ export function createStorefrontService(adapter: OrderStoreAdapter, options: Ser
         }
       }
     }
+    await adapter.releaseLiveShop(deviceHash)
     return err(500, 'internal')
   }
 
@@ -203,6 +223,8 @@ export function createStorefrontService(adapter: OrderStoreAdapter, options: Ser
         { ...shop, closed: true, updatedAt: now().toISOString() },
         { mustNotExist: false },
       )
+      // Frees the slot. Shops published before the cap carry no deviceHash and held none.
+      if (shop.deviceHash) await adapter.releaseLiveShop(shop.deviceHash)
     }
     // The shop is closed first, so no photo is served even if the delete below fails. A retry
     // (the shop is already closed) runs the delete again (Requirements 13.7-13.9).
@@ -246,6 +268,7 @@ export function createStorefrontService(adapter: OrderStoreAdapter, options: Ser
     if (!shop) return NOT_FOUND
     if (shop.storefront.copyPermission !== true) return err(403, 'copy_not_allowed')
     const sf = shop.storefront
+    // `coverImageId` is not copied: only the fields named below leave the server (Requirement 4.12).
     return {
       status: 200,
       body: {
@@ -260,7 +283,7 @@ export function createStorefrontService(adapter: OrderStoreAdapter, options: Ser
           ...(sf.tagline !== undefined ? { tagline: sf.tagline } : {}),
           themeId: sf.themeId,
           currency: sf.currency,
-          products: sf.products.map(({ imageId: _imageId, ...rest }) => rest),
+          products: sf.products.map((p) => stripImageIds(p)),
         },
       } satisfies CopyPayload,
     }

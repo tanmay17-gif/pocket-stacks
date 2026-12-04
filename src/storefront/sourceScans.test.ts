@@ -137,7 +137,7 @@ describe('the 1980s product name never appears (REQ-6.7, 17.8)', () => {
 })
 
 describe('Landing_Page and Phone_Mockup content claims (REQ-2.7, 2.8, 4.3, 6.10)', () => {
-  const landingFiles = walk(join(root, 'src/landing/page')).filter((f) => /\.(ts|tsx|css)$/.test(f) && notTest(f))
+  const landingFiles = walk(join(root, 'src/landing/stack')).filter((f) => /\.(ts|tsx|css)$/.test(f) && notTest(f))
   // CSS holds layout numbers such as `100%`, so the claim scans read only the TypeScript and TSX text.
   const visibleText = landingFiles.filter((f) => !f.endsWith('.css')).map((f) => stripComments(readFileSync(f, 'utf8'))).join('\n')
   it('uses no <img>, stock photo, raster image or video element', () => {
@@ -156,16 +156,11 @@ describe('Landing_Page and Phone_Mockup content claims (REQ-2.7, 2.8, 4.3, 6.10)
     const re = /testimonial|\b\d(\.\d)?\s*(\/\s*5|stars?)\b|\brated\b|\btrusted by\b|\b\d+\s*%|\bin\s+(just\s+)?\d+\s*(seconds|minutes)\b|\b\d[\d,.]*\s*(users|customers|shops)\b/i
     for (const c of claims) expect(c).toMatch(re)
   })
-  it('Phone_Mockup holds no phone number, e-mail or real-looking name or business', () => {
-    const mock = ['PhoneMockup.tsx', 'phoneMockupStory.ts']
-      .map((n) => stripComments(readFileSync(join(root, 'src/landing/page', n), 'utf8')))
-      .join('\n')
+  it('demo Card (SayDemoCard) holds no phone number, e-mail or real-looking name or business', () => {
+    const mock = stripComments(readFileSync(join(root, 'src/landing/stack/cards/SayDemoCard.tsx'), 'utf8'))
     expect(mock).not.toMatch(/\+?\d[\d\s().-]{6,}\d/)
     expect(mock).not.toMatch(/[\w.+-]+@[\w-]+\.[\w.]+/)
     expect(mock).not.toMatch(/\b(mr|mrs|ms|dr)\.?\s+[A-Z]/)
-    // Every quoted text constant in the story file is on the generic list.
-    const story = readFileSync(join(root, 'src/landing/page/phoneMockupStory.ts'), 'utf8')
-    expect(story).toMatch(/MOCKUP_SHOP_NAME\s*=\s*'Your Shop'/)
   })
 })
 

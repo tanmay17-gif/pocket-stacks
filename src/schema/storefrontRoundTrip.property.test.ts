@@ -3,13 +3,16 @@ import * as fc from 'fast-check'
 import { StorefrontSchema } from './stack'
 
 // Feature: live-storefront, Property 7: Storefront schema round trip
-// **Validates: Requirements 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7**
+// **Validates: Requirements 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 3.1, 3.2**
 
 // Emoji up to 16 UTF-16 units (8 pieces of at most 2 units each).
 const emojiArb = fc
   .array(fc.constantFrom('🍰', '☕', 'a', 'é', '🇮🇳'.slice(0, 2)), { maxLength: 8 })
   .map((parts) => parts.join(''))
   .filter((s) => s.length <= 16)
+
+// Valid Image_Id: 22-64 chars of [A-Za-z0-9_-].
+const imageIdArb = fc.stringMatching(/^[A-Za-z0-9_-]{22,64}$/)
 
 const text = (min: number, max: number) =>
   fc.string({ minLength: min, maxLength: max })
@@ -40,6 +43,7 @@ const storefrontArb = fc.record(
     currency: fc.constantFrom('INR', 'USD', 'EUR'),
     whatsapp: fc.stringMatching(/^[0-9]{0,15}$/),
     products: productsArb,
+    coverImageId: imageIdArb,
   },
   { requiredKeys: ['shopName', 'themeId', 'currency', 'whatsapp', 'products'] },
 )

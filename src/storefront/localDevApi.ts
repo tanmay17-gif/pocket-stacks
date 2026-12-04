@@ -207,6 +207,33 @@ export class LocalStorageAdapter implements OrderStoreAdapter {
     this.write(doc)
   }
 
+  async reserveLiveShop(
+    deviceHash: string,
+    deviceMax: number,
+    totalMax: number,
+  ): Promise<'ok' | 'device_full' | 'total_full'> {
+    const doc = this.read()
+    const dk = key(`LIVE#DEVICE#${deviceHash}`, 'COUNT')
+    const tk = key('LIVE#TOTAL', 'COUNT')
+    const n = (doc.items[dk] as { n: number } | undefined)?.n ?? 0
+    const total = (doc.items[tk] as { n: number } | undefined)?.n ?? 0
+    if (n >= deviceMax) return 'device_full'
+    if (total >= totalMax) return 'total_full'
+    doc.items[dk] = { n: n + 1 }
+    doc.items[tk] = { n: total + 1 }
+    this.write(doc)
+    return 'ok'
+  }
+  async releaseLiveShop(deviceHash: string): Promise<void> {
+    const doc = this.read()
+    const dk = key(`LIVE#DEVICE#${deviceHash}`, 'COUNT')
+    const tk = key('LIVE#TOTAL', 'COUNT')
+    const n = (doc.items[dk] as { n: number } | undefined)?.n ?? 0
+    const total = (doc.items[tk] as { n: number } | undefined)?.n ?? 0
+    if (n > 0) doc.items[dk] = { n: n - 1 }
+    if (total > 0) doc.items[tk] = { n: total - 1 }
+    this.write(doc)
+  }
   async incrementCounter(counterKey: string, windowKey: string, ttl: number): Promise<number> {
     const doc = this.read()
     const k = key(`COUNTER#${counterKey}`, `WINDOW#${windowKey}`)
@@ -281,7 +308,7 @@ export async function routeRequest(
   const token = req.ownerToken
 
   if (slug === undefined) {
-    return req.method === 'POST' ? service.publish(req.body, LOCAL_IP) : notFound()
+    return req.method === 'POST' ? service.publish(req.body, LOCAL_IP, req.deviceToken) : notFound()
   }
   if (sub === undefined) {
     if (req.method === 'PUT') return service.update(slug, token, req.body)

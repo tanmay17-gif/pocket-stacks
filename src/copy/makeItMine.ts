@@ -1,7 +1,7 @@
 import type { PocketStacksDB, StackRow } from '../data/db'
 import { saveStack } from '../data/repositories/stacksRepo'
 import { setReturningFlag } from '../landing/returningFlag'
-import { stripImageIds } from '../photos/stripPhotos'
+import { IMAGE_KEYS, stripImageIds } from '../photos/stripPhotos'
 import { CURRENT_SCHEMA_VERSION } from '../schema/migrations'
 import {
   MAX_FORKED_FROM_DEPTH,
@@ -93,7 +93,7 @@ export function buildCopyStack(
       themeId: sf.themeId,
       currency: sf.currency,
       whatsapp: '',
-      products: sf.products,
+      products: sf.products.map((p) => omitImageKeys(p)),
     }
   }
 
@@ -101,6 +101,11 @@ export function buildCopyStack(
   return StackSchema.parse(stripImageIds(draft))
 }
 
+/** Copies an object without any key named in IMAGE_KEYS. */
+function omitImageKeys<T extends object>(o: T): T {
+  const keys: readonly string[] = IMAGE_KEYS
+  return Object.fromEntries(Object.entries(o).filter(([k]) => !keys.includes(k))) as T
+}
 /**
  * Builds the Copy_Stack and saves it with one `saveStack` call (Requirement 13.1).
  * Writes no Publication, no records and no version rows, then sets the Returning_Flag.

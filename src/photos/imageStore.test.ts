@@ -124,6 +124,34 @@ describe('garbageCollectUnreferencedImages (REQ-10.6, 10.7)', () => {
     expect(left).not.toContain(orphan)
   })
 
+  it('keeps a cover referenced only by an older version, current stack or patch (REQ-4.3, 4.4, 4.5)', async () => {
+    const db = freshDb()
+    const ids: string[] = []
+    for (let i = 0; i < 4; i++) {
+      const r = await saveImage(db, 's', photo())
+      if (r.ok) ids.push(r.id)
+    }
+    const [coverNow, coverOld, coverInverse, orphan] = ids as [string, string, string, string]
+    await db.stacks.put(stackRow('s', { storefront: { coverImageId: coverNow, products: [] } }))
+    await db.stackVersions.add({
+      stackId: 's',
+      patch: { type: 'setStorefront', storefront: { coverImageId: coverOld, products: [] } },
+      inversePatch: { type: 'setStorefront', previous: { coverImageId: coverInverse, products: [] } },
+      createdAt: 'x',
+    } as never)
+    await garbageCollectUnreferencedImages(db, 's')
+    const left = (await db.images.toArray()).map((r) => r.id).sort()
+    expect(left).toEqual([coverNow, coverOld, coverInverse].sort())
+    expect(left).not.toContain(orphan)
+  })
+  it('deletes a cover once no version references it', async () => {
+    const db = freshDb()
+    const r = await saveImage(db, 's', photo())
+    if (!r.ok) throw new Error('save failed')
+    await db.stacks.put(stackRow('s', { storefront: { products: [] } }))
+    await garbageCollectUnreferencedImages(db, 's')
+    expect(await db.images.count()).toBe(0)
+  })
   it('runs after applyPatch and undo', async () => {
     const db = freshDb()
     const r = await saveImage(db, 's', photo())

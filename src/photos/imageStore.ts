@@ -1,4 +1,5 @@
 import type { ImageRow, PocketStacksDB } from '../data/db'
+import { IMAGE_KEYS } from './stripPhotos'
 
 export type { ImageRow }
 
@@ -75,13 +76,13 @@ export async function deleteImagesForStack(
   await db.images.where('stackId').equals(stackId).delete()
 }
 
-/** Collects every string value held under an `imageId` key, at any depth. */
+/** Collects every string value held under an Image_Id key (`imageId`, `coverImageId`), at any depth. */
 function collectImageIds(value: unknown, into: Set<string>): void {
   if (Array.isArray(value)) {
     for (const v of value) collectImageIds(v, into)
   } else if (typeof value === 'object' && value !== null) {
     for (const [k, v] of Object.entries(value)) {
-      if (k === 'imageId' && typeof v === 'string') into.add(v)
+      if ((IMAGE_KEYS as readonly string[]).includes(k) && typeof v === 'string') into.add(v)
       else collectImageIds(v, into)
     }
   }

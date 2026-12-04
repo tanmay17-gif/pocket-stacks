@@ -54,12 +54,31 @@ export const THEME_VAR_NAMES = [
   '--ps-hero-pad',
   '--ps-hero-emoji',
   '--ps-hero-art-max',
+  '--ps-hero-min',
+  '--ps-hero-overlap',
+  '--ps-hero-w',
+  '--ps-hero-scene-h',
+  '--ps-hero-bar',
+  '--ps-hero-box',
+  '--ps-hero-side',
+  '--ps-hero-arch-max',
+  '--ps-hero-card-max',
+  '--ps-hero-poster-title',
+  '--ps-hero-tracking',
+  '--ps-cover-ratio',
+  '--ps-index-photo',
+  '--ps-index-num',
+  '--ps-leader-min',
+  '--ps-menu-photo',
+  '--ps-poster-price',
+  '--ps-poster-stub',
+  '--ps-strip-card',
 ] as const
 
 export type ThemeVarName = (typeof THEME_VAR_NAMES)[number]
 export type ThemeVars = Record<ThemeVarName, string>
 
-export type ThemeLayout = 'grid' | 'list'
+export type ThemeLayout = 'grid' | 'list' | 'stack' | 'editorial' | 'menu' | 'poster' | 'filmstrip'
 export type HeaderStyle = 'centered' | 'banner' | 'split'
 
 
@@ -125,6 +144,25 @@ const BASE_VARS: ThemeVars = {
   '--ps-hero-pad': 'clamp(40px, 8cqi, 88px)',
   '--ps-hero-emoji': 'clamp(2.5rem, 9cqi, 5rem)',
   '--ps-hero-art-max': '560px',
+  '--ps-hero-min': '62svh',
+  '--ps-hero-overlap': '48px',
+  '--ps-hero-w': '100vw',
+  '--ps-hero-scene-h': 'clamp(220px, 46svh, 520px)',
+  '--ps-hero-bar': '24px',
+  '--ps-hero-box': '14px',
+  '--ps-hero-side': 'min(42%, 400px)',
+  '--ps-hero-arch-max': '640px',
+  '--ps-hero-card-max': '560px',
+  '--ps-hero-poster-title': 'clamp(2.25rem, 15cqi, 6.5rem)',
+  '--ps-hero-tracking': '0.04em',
+  '--ps-cover-ratio': '16 / 9',
+  '--ps-index-photo': '72px',
+  '--ps-index-num': '2.5rem',
+  '--ps-leader-min': '24px',
+  '--ps-menu-photo': '64px',
+  '--ps-poster-price': 'clamp(2rem, 11cqi, 3.5rem)',
+  '--ps-poster-stub': '2px',
+  '--ps-strip-card': 'min(82%, 300px)',
 }
 
 const CLASSIC_VARS: ThemeVars = {
@@ -198,6 +236,7 @@ const STREET_VARS: ThemeVars = {
 const DARK_VARS: ThemeVars = {
   ...BASE_VARS,
   '--ps-photo-ratio': '1',
+  '--ps-hero-min': '72svh',
   '--ps-hero-bg': '#1f2329',
   '--ps-hero-text': '#eef0f2',
   '--ps-hero-accent': '#2dd4bf',
@@ -220,17 +259,17 @@ const DARK_VARS: ThemeVars = {
 // Only the resolved theme's loaders run, so the other themes' fonts are not fetched (REQ-4.12).
 export const THEME_REGISTRY: Readonly<Record<CanonicalThemeId, ThemeDefinition>> = {
   classic: {
-    id: 'classic', displayName: 'Classic 1-bit', layout: 'grid', headerStyle: 'centered', vars: CLASSIC_VARS,
+    id: 'classic', displayName: 'Classic 1-bit', layout: 'stack', headerStyle: 'centered', vars: CLASSIC_VARS,
     fontFiles: [() => import('@fontsource/silkscreen/latin-400.css')],
     fontFamilies: ['Silkscreen'],
   },
   modern: {
-    id: 'modern', displayName: 'Modern Clean', layout: 'grid', headerStyle: 'banner', vars: BASE_VARS,
+    id: 'modern', displayName: 'Modern Clean', layout: 'editorial', headerStyle: 'banner', vars: BASE_VARS,
     fontFiles: [() => import('@fontsource/inter/latin-400.css'), () => import('@fontsource/inter/latin-700.css')],
     fontFamilies: ['Inter'],
   },
   cafe: {
-    id: 'cafe', displayName: 'Warm Café', layout: 'list', headerStyle: 'centered', vars: CAFE_VARS,
+    id: 'cafe', displayName: 'Warm Café', layout: 'menu', headerStyle: 'centered', vars: CAFE_VARS,
     fontFiles: [
       () => import('@fontsource/lora/latin-400.css'),
       () => import('@fontsource/lora/latin-700.css'),
@@ -240,7 +279,7 @@ export const THEME_REGISTRY: Readonly<Record<CanonicalThemeId, ThemeDefinition>>
     fontFamilies: ['Lora', 'Nunito'],
   },
   street: {
-    id: 'street', displayName: 'Bold Street', layout: 'grid', headerStyle: 'split', vars: STREET_VARS,
+    id: 'street', displayName: 'Bold Street', layout: 'poster', headerStyle: 'split', vars: STREET_VARS,
     fontFiles: [
       () => import('@fontsource/archivo-black/latin-400.css'),
       () => import('@fontsource/inter/latin-400.css'),
@@ -249,7 +288,7 @@ export const THEME_REGISTRY: Readonly<Record<CanonicalThemeId, ThemeDefinition>>
     fontFamilies: ['Archivo Black', 'Inter'],
   },
   dark: {
-    id: 'dark', displayName: 'Dark Pro', layout: 'list', headerStyle: 'banner', vars: DARK_VARS,
+    id: 'dark', displayName: 'Dark Pro', layout: 'filmstrip', headerStyle: 'banner', vars: DARK_VARS,
     fontFiles: [
       () => import('@fontsource/space-grotesk/latin-400.css'),
       () => import('@fontsource/space-grotesk/latin-700.css'),

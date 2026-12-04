@@ -49,7 +49,7 @@ it('preview renders the draft with the real customer-page components and no netw
   expect(html).toContain('Unsaved tagline')
   expect(html).toContain('Espresso')
   expect(html).toContain('ps-card')
-  expect(html).toContain('data-layout="list"')
+  expect(html).toContain(`data-layout="${THEME_REGISTRY.dark.layout}"`)
   expect(html).toContain('overflow-y:auto')
   expect(html).toContain('overflow-x:hidden')
 })

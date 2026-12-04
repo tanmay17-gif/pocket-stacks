@@ -69,7 +69,13 @@ export function ShopEditor({ stack, stackId, db, onSaved, onClose }: ShopEditorP
   const categoryListId = useId()
   const previewStorefront = useMemo(() => draftToPreviewStorefront(draft), [draft])
   const photoIds = useMemo(
-    () => [...new Set(previewStorefront.products.map((p) => p.imageId).filter((i): i is string => i !== undefined))],
+    () => [
+      ...new Set(
+        [previewStorefront.coverImageId, ...previewStorefront.products.map((p) => p.imageId)].filter(
+          (i): i is string => i !== undefined,
+        ),
+      ),
+    ],
     [previewStorefront],
   )
   const photos = useLocalPhotoUrls(db, photoIds)
@@ -183,7 +189,7 @@ export function ShopEditor({ stack, stackId, db, onSaved, onClose }: ShopEditorP
               </select>
             )}
           </Field>
-          <Field label="WhatsApp number (with country code)">
+          <Field label="WhatsApp number (optional)">
             {(id) => (
               <input
                 id={id}
@@ -205,6 +211,24 @@ export function ShopEditor({ stack, stackId, db, onSaved, onClose }: ShopEditorP
           <ThemePicker value={draft.themeId} onChange={(id) => set('themeId', id)} />
           <p style={{ ...LABEL, marginTop: 12 }}>Preview (not saved until you tap SAVE)</p>
           <ThemePreview themeId={draft.themeId} draft={previewStorefront} photos={photos} />
+        </section>
+
+        <section style={PANEL} aria-label="Cover photo">
+          <p style={{ ...LABEL, marginTop: 0 }}>Cover photo (optional)</p>
+          <PhotoField
+            db={db}
+            stackId={stackId}
+            kind="cover"
+            productName={draft.shopName}
+            imageId={draft.coverImageId}
+            photoUrl={draft.coverImageId === undefined ? undefined : photos.get(draft.coverImageId)}
+            onChange={(coverImageId) =>
+              setDraft((d) => {
+                const { coverImageId: _old, ...rest } = d
+                return coverImageId === undefined ? rest : { ...rest, coverImageId }
+              })
+            }
+          />
         </section>
 
         <h3 className="font-pixel" style={{ margin: '0 0 8px', fontSize: '1rem' }}>
@@ -231,19 +255,6 @@ export function ShopEditor({ stack, stackId, db, onSaved, onClose }: ShopEditorP
               }) }))}
             />
             <div style={{ display: 'flex', gap: 8 }}>
-              <div style={{ width: 72, flex: 'none' }}>
-                <Field label="Emoji">
-                  {(id) => (
-                    <input
-                      id={id}
-                      style={{ ...INPUT, textAlign: 'center' }}
-                      value={p.emoji}
-                      maxLength={16}
-                      onChange={(e) => setProduct(p.id, { emoji: e.target.value })}
-                    />
-                  )}
-                </Field>
-              </div>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <Field label="Name">
                   {(id) => <input id={id} style={INPUT} value={p.name} maxLength={100} onChange={(e) => setProduct(p.id, { name: e.target.value })} />}

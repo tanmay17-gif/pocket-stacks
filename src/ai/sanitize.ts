@@ -6,6 +6,7 @@
  *  - The theme is always one of the five canonical ids. Old ids map to their new ids, unknown ids fall back.
  *  - A product's photo link (imageId) is never taken from the AI. A product whose id the stack already had keeps
  *    its own imageId. Any other imageId is removed.
+ *  - The storefront cover (coverImageId) is never taken from the AI. The stack's existing cover is kept on edit.
  * Pure functions, no network, no storage.
  */
 import type { Product, Stack, Storefront } from '../schema/stack'
@@ -89,8 +90,11 @@ function fixProductImage(p: Product, existing: readonly Product[] | undefined): 
 }
 
 function fixStorefront(sf: Storefront, ctx: SanitizeContext, existing: Storefront | undefined, settings: Stack['settings']): Storefront {
+  const { coverImageId: _invented, ...rest } = sf
+  const cover = existing?.coverImageId
   return {
-    ...sf,
+    ...rest,
+    ...(cover !== undefined ? { coverImageId: cover } : {}),
     themeId: resolveCanonicalThemeId(sf.themeId),
     whatsapp: keepWhatsapp(sf.whatsapp, ctx.message, existing?.whatsapp || settings?.whatsapp || undefined),
     currency: keepCurrency(sf.currency, ctx.message, existing?.currency ?? settings?.currency),

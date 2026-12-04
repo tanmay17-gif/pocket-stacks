@@ -97,6 +97,20 @@ describe('backup photos', () => {
     expect(rows[0].mimeType).toBe('image/jpeg')
   })
 
+  it('carries the cover Image_Row and reference through backup and restore (REQ-4.14)', async () => {
+    const db = freshDb()
+    const stack = stackWith([IMG_A])
+    stack.storefront!.coverImageId = IMG_B
+    await db.stacks.add(stackRow('s1', stack))
+    await db.images.bulkAdd([imageRow(IMG_A, 's1', JPEG), imageRow(IMG_B, 's1', JPEG)])
+    const parsed = JSON.parse(await exportJson(db))
+    expect(parsed.images.map((i: { id: string }) => i.id).sort()).toEqual([IMG_A, IMG_B])
+    const target = freshDb()
+    await importBackup(file(parsed), target)
+    const restored = (await target.stacks.toArray())[0]!
+    expect(restored.stack.storefront?.coverImageId).toBe(IMG_B)
+    expect(await target.images.get(IMG_B)).toBeDefined()
+  })
   it('restores a backup from before photos with no rows and no error', async () => {
     const db = freshDb()
     await db.stacks.add(stackRow('s1', stackWith([undefined])))
@@ -169,6 +183,24 @@ describe('share, order form and fork exclude photos (REQ-10.13)', () => {
     expect(decoded.value).not.toContain(IMG_A)
   })
 
+  it('share link and order form payloads carry no coverImageId (REQ-4.12)', async () => {
+    const covered = stackWith([IMG_A])
+    covered.storefront!.coverImageId = IMG_B
+    const share = await buildShareUrl(covered, 'https://app.example/')
+    if (share.kind !== 'url') throw new Error('expected url')
+    const order = await buildOrderFormUrl(covered, 'Orders', '911234567890', 'https://app.example/')
+    for (const url of [share.url, order]) {
+      const decoded = await decode(url.split('#')[1])
+      if (!decoded.ok) throw new Error('decode')
+      expect(decoded.value).not.toContain('coverImageId')
+      expect(decoded.value).not.toContain(IMG_B)
+    }
+  })
+  it('stripImageIds removes coverImageId too', () => {
+    const covered = stackWith([IMG_A])
+    covered.storefront!.coverImageId = IMG_B
+    expect(JSON.stringify(stripImageIds(covered))).not.toContain('coverImageId')
+  })
   it('stripImageIds removes imageId at any depth (fork of an incoming stack)', () => {
     const forked = stripImageIds(stack)
     expect(JSON.stringify(forked)).not.toContain('imageId')

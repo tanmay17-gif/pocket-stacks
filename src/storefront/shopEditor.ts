@@ -28,6 +28,8 @@ export interface ShopDraft {
   currency: string
   whatsapp: string
   themeId: string
+  /** Image_Id of the shop cover photo, if any. Photo bytes live in the Image_Store. */
+  coverImageId?: string
   products: ProductDraft[]
 }
 
@@ -91,6 +93,7 @@ export function storefrontToDraft(sf: Storefront): ShopDraft {
     currency: sf.currency,
     whatsapp: sf.whatsapp,
     themeId: sf.themeId,
+    ...(sf.coverImageId !== undefined ? { coverImageId: sf.coverImageId } : {}),
     products: sf.products.map((p) => ({
       ...(p.imageId !== undefined ? { imageId: p.imageId } : {}),
       id: p.id,
@@ -112,7 +115,8 @@ export function draftToStorefront(draft: ShopDraft): DraftResult {
   const currency = draft.currency.trim().toUpperCase()
   if (!/^[A-Z]{3}$/.test(currency)) errors.push('Currency must be a 3-letter code such as INR or USD.')
   const whatsapp = normalizeWhatsapp(draft.whatsapp)
-  if (whatsapp.length < 8 || whatsapp.length > 15) {
+  // Optional: an empty number is fine. A number that is typed must look like a real one.
+  if (whatsapp !== '' && (whatsapp.length < 8 || whatsapp.length > 15)) {
     errors.push('Enter your WhatsApp number with country code, for example 919876543210.')
   }
   if (!Object.hasOwn(THEME_REGISTRY, draft.themeId) && !Object.hasOwn(LEGACY_THEME_MAP, draft.themeId)) errors.push('Pick a theme from the list.')
@@ -142,8 +146,8 @@ export function draftToStorefront(draft: ShopDraft): DraftResult {
         category,
         available: d.available,
       }
-      const emoji = d.emoji.trim()
-      if (emoji) product.emoji = emoji
+      // The emoji input is gone, so a save passes the stored value through untouched.
+      if (d.emoji.trim()) product.emoji = d.emoji
       if (d.imageId !== undefined) product.imageId = d.imageId
       products.push(product)
     }
@@ -153,6 +157,7 @@ export function draftToStorefront(draft: ShopDraft): DraftResult {
   const candidate: Storefront = { shopName, themeId: draft.themeId, currency, whatsapp, products }
   const tagline = draft.tagline.trim()
   if (tagline) candidate.tagline = tagline
+  if (draft.coverImageId !== undefined) candidate.coverImageId = draft.coverImageId
   const parsed = StorefrontSchema.safeParse(candidate)
   if (!parsed.success) return { ok: false, errors: ['Some details are too long or not valid. Shorten them and try again.'] }
   return { ok: true, storefront: parsed.data }

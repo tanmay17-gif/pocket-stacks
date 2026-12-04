@@ -161,7 +161,7 @@ describe('Rewind data behaviour', () => {
     expect((await getVersionsForStack(db, STACK_ID)).map((v) => v.id)).toEqual(versions.map((v) => v.id))
   })
 
-  it('restores a snapshot whose Image_Row is missing and shows the emoji (REQ-15.10)', async () => {
+  it('restores a snapshot whose Image_Row is missing and shows a Drawn_Pattern (REQ-15.10)', async () => {
     const imageId = 'A'.repeat(22)
     const withImage = structuredClone(base)
     const first = withImage.storefront!.products[0]!
@@ -179,8 +179,9 @@ describe('Rewind data behaviour', () => {
     const restored = await stored()
     expect(restored.storefront!.products[0]!.imageId).toBe(imageId)
     const html = renderToStaticMarkup(createElement(RewindPreview, { stack: restored, db }))
-    expect(html).toContain('🍩')
+    expect(html).toContain('data-pattern=')
     expect(html).not.toContain('<img')
+    expect(html).not.toContain('🍩')
     expect(baseTitle).toBeTruthy()
   })
 })

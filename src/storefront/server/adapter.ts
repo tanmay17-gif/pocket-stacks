@@ -9,6 +9,8 @@ export interface StoredStorefront {
   closed: boolean
   createdAt: string
   updatedAt: string
+  /** Hash of the publishing device token. Absent on shops published before the live-shop cap. */
+  deviceHash?: string
 }
 
 /** Order as stored. `ttl` is epoch seconds, 90 days after creation (Requirement 9.4). */
@@ -71,6 +73,17 @@ export interface OrderStoreAdapter {
     next: OrderStatus,
     now: string,
   ): Promise<{ ok: true; order: StoredOrder } | { ok: false }>
+  /**
+   * Takes one live-shop slot for a device and one from the global total, all or nothing. A slot is
+   * refused when the device already holds `deviceMax` or the total already holds `totalMax`.
+   */
+  reserveLiveShop(
+    deviceHash: string,
+    deviceMax: number,
+    totalMax: number,
+  ): Promise<'ok' | 'device_full' | 'total_full'>
+  /** Gives back one slot taken by `reserveLiveShop`. Never goes below zero. */
+  releaseLiveShop(deviceHash: string): Promise<void>
   /** Increments the counter for `key` within `windowKey` and returns the new count. `ttl` is epoch seconds. */
   incrementCounter(key: string, windowKey: string, ttl: number): Promise<number>
   /** Writes or replaces one Image_Item. */

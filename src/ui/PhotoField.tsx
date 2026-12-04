@@ -44,6 +44,8 @@ export interface PhotoFieldProps {
   db: PocketStacksDB
   stackId: string
   productName: string
+  /** `cover` labels the field for the shop cover photo. Defaults to `product`. */
+  kind?: 'product' | 'cover'
   /** Current draft Image_Id, if any. */
   imageId: string | undefined
   /** Local blob: address of the current photo, when it is loaded. */
@@ -53,7 +55,8 @@ export interface PhotoFieldProps {
 }
 
 /** Optional photo for one product: take or choose a picture, see a thumbnail, remove it. Makes no network call. */
-export function PhotoField({ db, stackId, productName, imageId, photoUrl, onChange }: PhotoFieldProps) {
+export function PhotoField({ db, stackId, productName, kind = 'product', imageId, photoUrl, onChange }: PhotoFieldProps) {
+  const cover = kind === 'cover'
   const takeRef = useRef<HTMLInputElement>(null)
   const chooseRef = useRef<HTMLInputElement>(null)
   const [message, setMessage] = useState('')
@@ -72,28 +75,28 @@ export function PhotoField({ db, stackId, productName, imageId, photoUrl, onChan
   }
 
   return (
-    <div data-photo-field="" style={{ marginBottom: 10 }}>
+    <div data-photo-field={cover ? 'cover' : ''} style={{ marginBottom: 10 }}>
       {imageId !== undefined && photoUrl !== undefined ? (
         <img
           src={photoUrl}
-          alt={productName ? `Photo of ${productName}` : 'Product photo'}
+          alt={cover ? (productName ? `Cover photo of ${productName}` : 'Cover photo') : productName ? `Photo of ${productName}` : 'Product photo'}
           style={{ display: 'block', width: '100%', height: 160, objectFit: 'contain', border: '2px solid #000', background: '#fff', marginBottom: 8 }}
         />
       ) : (
         <p style={{ border: '2px dashed #000', padding: 12, margin: '0 0 8px', textAlign: 'center', fontSize: 14 }}>
-          No photo yet. Add one so customers can see this item.
+          {cover ? 'No cover photo yet. Add one for the top of your shop.' : 'No photo yet. Add one so customers can see this item.'}
         </p>
       )}
       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
         <button type="button" className="retro-btn" style={BTN} disabled={busy} onClick={() => takeRef.current?.click()}>
-          Take photo
+          {cover ? 'Take cover photo' : 'Take photo'}
         </button>
         <button type="button" className="retro-btn" style={BTN} disabled={busy} onClick={() => chooseRef.current?.click()}>
-          Choose photo
+          {cover ? (imageId !== undefined ? 'Replace cover photo' : 'Choose cover photo') : 'Choose photo'}
         </button>
         {imageId !== undefined && (
           <button type="button" className="retro-btn" style={BTN} disabled={busy} onClick={() => onChange(undefined)}>
-            Remove photo
+            {cover ? 'Remove cover photo' : 'Remove photo'}
           </button>
         )}
       </div>

@@ -5,6 +5,7 @@
 
 import type { PocketStacksDB } from '../data/db'
 import type { Product, Stack, Storefront } from '../schema/stack'
+import { getOrCreateDeviceToken } from '../ai/deviceToken'
 import { getImage } from '../photos/imageStore'
 import {
   UnauthorizedError,
@@ -37,12 +38,6 @@ export class NotPublishedError extends Error {
   }
 }
 
-export class NoWhatsappError extends Error {
-  constructor() {
-    super('Add your WhatsApp number in SHOP before publishing. Customers send their orders to it.')
-    this.name = 'NoWhatsappError'
-  }
-}
 export interface PublishSummary {
   shopName: string
   tagline: string | undefined
@@ -51,7 +46,7 @@ export interface PublishSummary {
   products: Product[]
   /** Statement that Local_Records are not published (REQ-2.2). */
   localRecordsNotice: string
-  /** Statement that the WhatsApp number becomes visible to customers (REQ-2.3). */
+  /** Statement that the WhatsApp number becomes visible to customers (REQ-2.3). Empty when there is no number. */
   whatsappNotice: string
   /** One entry per distinct photo that becomes public, for thumbnails (REQ-11.1). */
   photosInUsePreview: { imageId: string; productName: string }[]
@@ -61,8 +56,12 @@ export interface PublishSummary {
 
 export interface PhotoInUse {
   imageId: string
+  /** Id of the product that holds the photo; empty for the shop cover photo. */
   productId: string
 }
+
+/** `productId` of a PhotoInUse entry that is the shop cover (Requirement 4.6). */
+export const COVER_PHOTO_PRODUCT_ID = ''
 
 /** Max photo uploads in flight at once (REQ-11.13). */
 export const PHOTO_UPLOAD_CONCURRENCY = 3
@@ -73,15 +72,17 @@ export const WHATSAPP_NOTICE = 'Your WhatsApp number will be visible to customer
 export const PHOTO_NOTICE =
   'Photos of products in your shop become public. They are removed when you close the shop.'
 
-/** Photos held by products of the storefront, available or not (REQ-11.5). */
+/** Photos held by the cover and by products of the storefront, available or not (REQ-11.5, living-stack 4.6). */
 export function photosInUse(storefront: Storefront): PhotoInUse[] {
   const out: PhotoInUse[] = []
+  if (storefront.coverImageId) out.push({ imageId: storefront.coverImageId, productId: COVER_PHOTO_PRODUCT_ID })
   for (const p of storefront.products) {
     if (p.imageId) out.push({ imageId: p.imageId, productId: p.id })
   }
   return out
 }
 
+/** One entry per distinct Image_Id: a cover and a product that share an id upload and count once (Requirement 4.7). */
 function distinctPhotos(storefront: Storefront): PhotoInUse[] {
   const seen = new Set<string>()
   return photosInUse(storefront).filter((p) => !seen.has(p.imageId) && seen.add(p.imageId))
@@ -96,10 +97,14 @@ export function buildPublishSummary(storefront: Storefront): PublishSummary {
     currency: storefront.currency,
     products: storefront.products.map((p) => ({ ...p })),
     localRecordsNotice: LOCAL_RECORDS_NOTICE,
-    whatsappNotice: WHATSAPP_NOTICE,
+    // No number, no notice: nothing about WhatsApp becomes visible.
+    whatsappNotice: storefront.whatsapp.trim() ? WHATSAPP_NOTICE : '',
     photosInUsePreview: distinctPhotos(storefront).map((ph) => ({
       imageId: ph.imageId,
-      productName: storefront.products.find((p) => p.id === ph.productId)?.name ?? '',
+      productName:
+        ph.productId === COVER_PHOTO_PRODUCT_ID
+          ? `${storefront.shopName} cover`
+          : (storefront.products.find((p) => p.id === ph.productId)?.name ?? ''),
     })),
     photoNotice: PHOTO_NOTICE,
   }
@@ -170,8 +175,7 @@ export async function confirmPublish(
 ): Promise<{ slug: string; publicUrl: string; failedPhotoCount: number }> {
   const storefront = requireStorefront(stack)
   if (hasNoAvailableProducts(storefront)) throw new NoAvailableProductsError()
-  if (!storefront.whatsapp.trim()) throw new NoWhatsappError()
-  const res = await publish(storefront)
+const res = await publish(storefront, await getOrCreateDeviceToken(db))
   await savePublication(db, {
     stackId,
     slug: res.slug,
@@ -211,7 +215,7 @@ export async function confirmUpdate(
   const kept = new Set([...previous, ...uploadedImageIds])
   await savePublication(db, { ...publication, uploadedImageIds: [...kept] })
   await updateStorefront(publication.slug, publication.ownerToken, storefront)
-  // Remove server photos no Product references any more (REQ-11.8). Best effort: an id whose
+  // Remove server photos that no cover and no Product references any more (REQ-11.8, living-stack 4.8). Best effort: an id whose
   // delete fails stays in the record so the next update retries it.
   for (const id of previous) {
     if (inUse.has(id)) continue

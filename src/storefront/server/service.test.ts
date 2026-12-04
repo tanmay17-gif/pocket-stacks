@@ -7,6 +7,7 @@ import { StorefrontSchema } from '../../schema/stack'
 import type { StoredOrder } from './adapter'
 import { MemoryAdapter } from './memoryAdapter'
 import { priceOrder } from './pricing'
+import { MAX_IMAGES_PER_SHOP, deleteImage, getImage, putImage, type ImageServiceDeps } from './images'
 import { createStorefrontService } from './service'
 import { constantTimeEqualHex, generateOwnerToken, hashToken } from './token'
 
@@ -193,5 +194,128 @@ describe('body and rate limits (REQ-9.17, 9.18, 9.19)', () => {
     for (let i = 0; i < 3; i++) statuses.push((await service.publish({ storefront: storefront() }, '5.5.5.5')).status)
     expect(statuses).toEqual([201, 201, 429])
     expect((await service.publish({ storefront: storefront() }, '6.6.6.6')).status).toBe(201)
+  })
+})
+
+describe('cover photo on the server (living-stack 4.9, 4.10, 4.11)', () => {
+  const COVER = 'C'.repeat(22)
+  const jpeg = Uint8Array.of(0xff, 0xd8, 0xff, 1, 2, 3)
+  const big = { max: 1_000_000, windowSeconds: 600 }
+  const depsOf = (adapter: MemoryAdapter): ImageServiceDeps => ({ adapter, ipLimit: big, shopLimit: big })
+  const idN = (i: number) => String(i).padStart(22, 'x')
+
+  it('returns coverImageId in the public response and no photo bytes', async () => {
+    const adapter = new MemoryAdapter()
+    const service = createStorefrontService(adapter)
+    const pub = await service.publish({ storefront: { ...storefront(), coverImageId: COVER } }, '1.1.1.1')
+    const { slug } = pub.body as { slug: string }
+    const res = await service.getPublicStorefront(slug)
+    expect(res.status).toBe(200)
+    const body = res.body as { storefront: { coverImageId?: string } }
+    expect(body.storefront.coverImageId).toBe(COVER)
+    expect(JSON.stringify(res.body)).not.toMatch(/bytes|base64|data:/)
+  })
+
+  it('deletes the cover photo with the others on unpublish', async () => {
+    const adapter = new MemoryAdapter()
+    const { service, slug, ownerToken } = await setup(adapter)
+    const deps = depsOf(adapter)
+    expect((await putImage(deps, slug, COVER, ownerToken, 'image/jpeg', jpeg, '2.2.2.2')).status).toBe(200)
+    expect((await getImage(deps, slug, COVER, undefined)).status).toBe(200)
+    expect((await service.unpublish(slug, ownerToken)).status).toBe(200)
+    expect(await adapter.countImageItems(slug)).toBe(0)
+    expect((await getImage(deps, slug, COVER, undefined)).status).toBe(404)
+  })
+
+  it('accepts 51 distinct photos and rejects the 52nd', async () => {
+    const adapter = new MemoryAdapter()
+    const { slug, ownerToken } = await setup(adapter)
+    const deps = depsOf(adapter)
+    expect(MAX_IMAGES_PER_SHOP).toBe(51)
+    for (let i = 0; i < 51; i++) {
+      expect((await putImage(deps, slug, idN(i), ownerToken, 'image/jpeg', jpeg, '2.2.2.2')).status).toBe(200)
+    }
+    const extra = await putImage(deps, slug, idN(51), ownerToken, 'image/jpeg', jpeg, '2.2.2.2')
+    expect(extra.status).toBe(409)
+    expect(extra.body).toEqual({ error: 'limit_reached' })
+    // Deleting one frees a slot.
+    await deleteImage(deps, slug, idN(0), ownerToken, '2.2.2.2')
+    expect((await putImage(deps, slug, idN(51), ownerToken, 'image/jpeg', jpeg, '2.2.2.2')).status).toBe(200)
+  })
+})
+
+describe('publish without a WhatsApp number', () => {
+  it('accepts an empty whatsapp and still takes orders', async () => {
+    const service = createStorefrontService(new MemoryAdapter())
+    const pub = await service.publish({ storefront: { ...storefront(), whatsapp: '' } }, '1.1.1.1', 'device-token-x-aaaa')
+    expect(pub.status).toBe(201)
+    const { slug } = pub.body as { slug: string }
+    expect((await service.createOrder(slug, orderReq(), '2.2.2.2')).status).toBe(201)
+  })
+})
+
+describe('live shop limits', () => {
+  const body = () => ({ storefront: storefront() })
+  const dev = (n: number) => `device-token-${n}-aaaa`
+  // Publish limit is raised so only the live-shop caps are under test.
+  const open = (options = {}) =>
+    createStorefrontService(new MemoryAdapter(), { publishLimit: { max: 1000, windowSeconds: 3600 }, ...options })
+  const slugOf = (r: { body: unknown }) => r.body as { slug: string; ownerToken: string }
+
+  it('refuses the 3rd live shop from one device with 409 shop_limit', async () => {
+    const service = open()
+    expect((await service.publish(body(), '1.1.1.1', dev(1))).status).toBe(201)
+    expect((await service.publish(body(), '1.1.1.1', dev(1))).status).toBe(201)
+    const third = await service.publish(body(), '1.1.1.1', dev(1))
+    expect(third.status).toBe(409)
+    expect(third.body).toEqual({ error: 'shop_limit' })
+    expect((await service.publish(body(), '1.1.1.1', dev(2))).status).toBe(201)
+  })
+
+  it('frees the slot on unpublish, and a repeated unpublish frees nothing more', async () => {
+    const service = open()
+    const first = slugOf(await service.publish(body(), '1.1.1.1', dev(1)))
+    await service.publish(body(), '1.1.1.1', dev(1))
+    expect((await service.publish(body(), '1.1.1.1', dev(1))).status).toBe(409)
+    expect((await service.unpublish(first.slug, first.ownerToken)).status).toBe(200)
+    expect((await service.unpublish(first.slug, first.ownerToken)).status).toBe(200)
+    expect((await service.publish(body(), '1.1.1.1', dev(1))).status).toBe(201)
+    expect((await service.publish(body(), '1.1.1.1', dev(1))).status).toBe(409)
+  })
+
+  it('enforces the global cap across devices', async () => {
+    const service = open({ maxLiveShops: 3 })
+    for (let i = 1; i <= 3; i++) expect((await service.publish(body(), '1.1.1.1', dev(i))).status).toBe(201)
+    const over = await service.publish(body(), '1.1.1.1', dev(4))
+    expect(over.status).toBe(409)
+    expect(over.body).toEqual({ error: 'shop_limit' })
+  })
+
+  it('still allows updates, orders, polling and unpublish for existing shops at the cap', async () => {
+    const service = open({ maxLiveShops: 1 })
+    const shop = slugOf(await service.publish(body(), '1.1.1.1', dev(1)))
+    expect((await service.publish(body(), '1.1.1.1', dev(2))).status).toBe(409)
+    expect((await service.update(shop.slug, shop.ownerToken, body())).status).toBe(200)
+    const order = await service.createOrder(shop.slug, orderReq(), '2.2.2.2')
+    expect(order.status).toBe(201)
+    expect((await service.pollOrders(shop.slug, shop.ownerToken, {})).status).toBe(200)
+    expect((await service.unpublish(shop.slug, shop.ownerToken)).status).toBe(200)
+    expect((await service.publish(body(), '1.1.1.1', dev(2))).status).toBe(201)
+  })
+
+  it('stores only a hash of the device token', async () => {
+    const adapter = new MemoryAdapter()
+    const service = createStorefrontService(adapter)
+    const { slug } = slugOf(await service.publish(body(), '1.1.1.1', dev(7)))
+    const stored = await adapter.getStorefront(slug)
+    expect(stored?.deviceHash).toBe(await hashToken(dev(7)))
+    expect(JSON.stringify(stored)).not.toContain(dev(7))
+  })
+
+  it('counts a request without a device token against its IP', async () => {
+    const service = open()
+    await service.publish(body(), '9.9.9.9')
+    await service.publish(body(), '9.9.9.9', 'bad token!')
+    expect((await service.publish(body(), '9.9.9.9')).status).toBe(409)
   })
 })

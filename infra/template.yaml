@@ -32,6 +32,16 @@ Parameters:
     MinValue: 1
     Description: Burst requests for the HTTP API stage.
 
+  AiDailyCap:
+    Type: Number
+    Default: 300
+    MinValue: 1
+    Description: AI requests allowed per day across all users.
+  MaxLiveShops:
+    Type: Number
+    Default: 500
+    MinValue: 1
+    Description: Live published shops allowed in total. Each device may hold 2.
 Globals:
   Function:
     Runtime: nodejs22.x
@@ -103,6 +113,8 @@ Resources:
           GEMINI_MODEL_ID: !Ref GeminiModelId
           GEMINI_FALLBACK_MODEL_ID: !Ref GeminiFallbackModelId
           ALLOWED_ORIGIN: !Ref AppOrigin
+          AI_DAILY_CAP: !Ref AiDailyCap
+          MAX_LIVE_SHOPS: !Ref MaxLiveShops
       Policies:
         - Version: '2012-10-17'
           Statement:

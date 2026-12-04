@@ -1,0 +1,144 @@
+/* Tracking page: vertical progress line. Colors, fonts, radii and spacing come from --ps-* variables.
+   The 28px marker is a fixed size so the line cannot distort. Selectors are more specific than the
+   old pill rules in customerPage.css, which stay for the orderStatusSync test. */
+.ps-timeline {
+  display: block;
+  margin: var(--ps-space-4) 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ps-timeline .ps-timeline__step {
+  --ps-track-marker: 28px;
+  position: relative;
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: var(--ps-space-3);
+  width: 100%;
+  min-height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--ps-color-text);
+  text-align: left;
+  font-weight: 400;
+}
+
+.ps-timeline .ps-timeline__step--current {
+  --ps-track-marker: 32px;
+  border: 0;
+  background: transparent;
+  color: var(--ps-color-text);
+  font-weight: 700;
+}
+
+.ps-timeline .ps-timeline__step--done {
+  border: 0;
+  color: var(--ps-color-text);
+}
+
+/* Connector segments above and below the marker, drawn inside the 32px marker column. */
+.ps-timeline .ps-timeline__step::before,
+.ps-timeline .ps-timeline__step::after {
+  content: '';
+  position: absolute;
+  left: 15px;
+  width: var(--ps-border-width);
+  background: var(--ps-color-border);
+}
+.ps-timeline .ps-timeline__step::before {
+  top: 0;
+  height: calc(50% - var(--ps-track-marker) / 2);
+}
+.ps-timeline .ps-timeline__step::after {
+  bottom: 0;
+  height: calc(50% - var(--ps-track-marker) / 2);
+}
+.ps-timeline .ps-timeline__step:first-child::before,
+.ps-timeline .ps-timeline__step:last-child::after {
+  display: none;
+}
+.ps-timeline .ps-timeline__step--done::after,
+.ps-timeline .ps-timeline__step--current::before {
+  background: var(--ps-color-primary);
+}
+
+.ps-timeline__marker {
+  grid-column: 1;
+  justify-self: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: var(--ps-track-marker);
+  height: var(--ps-track-marker);
+  border: var(--ps-border-width) solid var(--ps-color-border);
+  border-radius: var(--ps-radius-pill);
+  background: var(--ps-color-bg);
+}
+.ps-timeline__step--done .ps-timeline__marker,
+.ps-timeline__step--current .ps-timeline__marker {
+  border-color: var(--ps-color-primary);
+  background: var(--ps-color-primary);
+  color: var(--ps-color-on-primary);
+}
+.ps-timeline__marker svg {
+  width: 60%;
+  height: 60%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+/* Current: a dot inside the larger filled marker. */
+.ps-timeline__step--current .ps-timeline__marker::after {
+  content: '';
+  width: 30%;
+  height: 30%;
+  border-radius: var(--ps-radius-pill);
+  background: var(--ps-color-on-primary);
+}
+
+.ps-timeline .ps-timeline__label {
+  grid-column: 2;
+  min-width: 0;
+  text-align: left;
+  overflow-wrap: normal;
+  white-space: nowrap;
+}
+
+.ps-timeline .ps-timeline__state {
+  grid-column: 3;
+  display: block;
+  font-size: var(--ps-font-size-sm);
+  font-weight: 600;
+  color: var(--ps-color-text);
+  white-space: nowrap;
+}
+
+/* Order items, total and buttons share the page's left edge. */
+.ps-page .ps-lines,
+.ps-page .ps-total,
+.ps-page .ps-handoff {
+  margin-left: 0;
+  margin-right: 0;
+  padding-left: 0;
+  padding-right: 0;
+}
+.ps-page .ps-handoff__link,
+.ps-page > .ps-btn--secondary {
+  margin-left: 0;
+}
+
+@media (max-width: 600px) {
+  .ps-page .ps-handoff__link,
+  .ps-page > .ps-btn--secondary {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+  }
+}

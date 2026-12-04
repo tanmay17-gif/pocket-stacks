@@ -53,7 +53,18 @@ describe('draft validation', () => {
     draft.products.push({ id: 'x', name: '', description: '', price: 'free', category: '', emoji: '', available: true })
     const r = draftToStorefront(draft)
     expect(r.ok).toBe(false)
-    if (!r.ok) expect(r.errors.join(' ')).toMatch(/name.*WhatsApp.*add a name.*category.*price/s)
+    if (!r.ok) expect(r.errors.join(' ')).toMatch(/name.*add a name.*category.*price/s)
+  })
+  it('accepts an empty WhatsApp number and still rejects a malformed one', () => {
+    const draft = storefrontToDraft(sf)
+    draft.whatsapp = '  '
+    const empty = draftToStorefront(draft)
+    expect(empty.ok).toBe(true)
+    if (empty.ok) expect(empty.storefront.whatsapp).toBe('')
+    draft.whatsapp = '12345'
+    const bad = draftToStorefront(draft)
+    expect(bad.ok).toBe(false)
+    if (!bad.ok) expect(bad.errors.join(' ')).toMatch(/WhatsApp/)
   })
   it('rejects an unknown theme and more than 50 products', () => {
     const draft = storefrontToDraft(sf)
@@ -71,6 +82,30 @@ describe('draft validation', () => {
   })
 })
 
+describe('cover photo', () => {
+  const COVER = 'C'.repeat(22)
+  it('carries coverImageId through the draft and back', () => {
+    const draft = storefrontToDraft({ ...sf, coverImageId: COVER })
+    draft.whatsapp = '919876543210'
+    expect(draft.coverImageId).toBe(COVER)
+    const r = draftToStorefront(draft)
+    expect(r.ok).toBe(true)
+    if (r.ok) expect(r.storefront.coverImageId).toBe(COVER)
+  })
+  it('leaves the cover unchanged when other fields are edited', () => {
+    const draft = storefrontToDraft({ ...sf, coverImageId: COVER })
+    draft.whatsapp = '919876543210'
+    draft.shopName = 'Renamed'
+    draft.products[0]!.name = 'Edited'
+    const r = draftToStorefront(draft)
+    expect(r.ok).toBe(true)
+    if (r.ok) expect(r.storefront.coverImageId).toBe(COVER)
+  })
+  it('has no cover when none is set', () => {
+    const r = draftToStorefront(storefrontToDraft(sf))
+    if (r.ok) expect('coverImageId' in r.storefront).toBe(false)
+  })
+})
 describe('storefront patches', () => {
   it('returns nothing when unchanged', () => {
     expect(buildStorefrontPatch(sf, structuredClone(sf))).toBeUndefined()

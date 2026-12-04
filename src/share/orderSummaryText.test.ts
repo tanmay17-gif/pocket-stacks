@@ -119,7 +119,9 @@ describe('OrderConfirmation render', () => {
   it('renders nothing for a missing or short number, or no storefront', () => {
     expect(html('1234')).toBe('')
     expect(html(undefined)).toBe('')
-    expect(renderToStaticMarkup(createElement(OrderConfirmation, { order: order(), storefront: null }))).toBe('')
+    expect(html('')).toBe('')
+    expect(html('')).not.toContain('Tell the shop on WhatsApp')
+expect(renderToStaticMarkup(createElement(OrderConfirmation, { order: order(), storefront: null }))).toBe('')
   })
 
   it('leaves the tracking display in place and only adds the handoff component', () => {

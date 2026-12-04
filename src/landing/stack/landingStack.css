@@ -1,0 +1,358 @@
+/*
+ * Landing_Stack: 1-bit look. Black ink on white paper, 2 px borders, hard offset shadow, no blur,
+ * Silkscreen headings. Every colour is a custom property on `.ls`. Only `transform` and `opacity` animate.
+ * Contrast: ink on paper 21:1, paper on ink 21:1, muted on paper 7.5:1.
+ */
+.ls {
+  --ls-paper: #ffffff;
+  --ls-ink: #000000;
+  --ls-muted: #3d3d3d;
+  --ls-dither: #e6e6e6;
+  --ls-border: 2px;
+  --ls-shadow: 4px 4px 0 var(--ls-ink);
+  --ls-tap: 44px;
+  --ls-move: 280ms;
+  --ls-pile: 20px;
+  --ls-font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --ls-font-pixel: 'Silkscreen', ui-monospace, monospace;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  overflow: hidden;
+  background-color: var(--ls-paper);
+  background-image: radial-gradient(var(--ls-dither) 1px, transparent 1px);
+  background-size: 4px 4px;
+  color: var(--ls-ink);
+  font-family: var(--ls-font-body);
+  font-size: 16px;
+  line-height: 1.5;
+}
+.ls *, .ls *::before, .ls *::after { box-sizing: border-box; }
+:where(.ls) button, :where(.ls) textarea { font: inherit; color: inherit; }
+
+.ls-visually-hidden {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}
+
+/* Skip link: first focusable element, visible when focused. */
+.ls-skip {
+  position: absolute;
+  left: 8px;
+  top: -80px;
+  z-index: 100;
+  min-height: var(--ls-tap);
+  display: inline-flex;
+  align-items: center;
+  padding: 0 16px;
+  background: var(--ls-ink);
+  color: var(--ls-paper);
+  border: var(--ls-border) solid var(--ls-ink);
+  font-weight: 700;
+}
+.ls-skip:focus { top: 8px; }
+
+.ls a:focus-visible, .ls button:focus-visible, .ls textarea:focus-visible,
+.ls input:focus-visible, .ls [tabindex]:focus-visible {
+  outline: 3px solid var(--ls-ink);
+  outline-offset: 3px;
+}
+.ls [tabindex='-1']:focus:not(:focus-visible) { outline: none; }
+
+/* Header: the one persistent "Open my apps" control, outside the Cards. */
+.ls-head { display: flex; justify-content: flex-end; flex: 0 0 auto; }
+.ls-open { font-size: 14px; padding: 0 12px; }
+
+/* Stack area: the frame (pile, Cards, corner curls) then the index tabs. */
+.ls-stack {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  max-width: 900px;
+  margin: 0 auto;
+  touch-action: pan-y;
+}
+.ls-frame { position: relative; flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+
+/* Pile: card edges behind the Top_Card, offset down and in. Decorative. */
+.ls-pile__layer {
+  position: absolute;
+  top: 40%;
+  bottom: calc(var(--ls-pile) - var(--k) * 5px);
+  left: calc(var(--k) * 4px);
+  right: calc(var(--k) * 4px);
+  background-color: var(--ls-paper);
+  background-image: repeating-linear-gradient(0deg, transparent 0 2px, var(--ls-dither) 2px 3px);
+  border: var(--ls-border) solid var(--ls-ink);
+  pointer-events: none;
+}
+
+.ls-deck {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  margin-bottom: var(--ls-pile);
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
+  perspective: 1400px;
+  touch-action: pan-y;
+}
+
+/* One Card. All Cards share the grid cell. The Top_Card faces front; a Card leaving to the next
+   position turns on its long (left) edge and tucks behind; a Card behind the pile sits back. */
+.ls-card {
+  grid-area: 1 / 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  min-height: 0;
+  padding: 16px 16px 56px;
+  background: var(--ls-paper);
+  border: var(--ls-border) solid var(--ls-ink);
+  box-shadow: var(--ls-shadow);
+  touch-action: pan-y;
+  transform-origin: 0 50%;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  will-change: transform, opacity;
+  opacity: 1;
+  z-index: 1;
+  transform: none;
+  transition: transform var(--ls-move) ease-in-out, opacity var(--ls-move) ease-in-out;
+}
+.ls-card[data-pos='before'] { z-index: 2; transform: translateY(-6px) rotateY(-100deg); }
+.ls-card[data-pos='after'] { z-index: 0; transform: translateY(6px) scale(0.96); transform-origin: 50% 100%; }
+.ls-card:not([data-pos='top']) {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: transform var(--ls-move) ease-in-out, opacity var(--ls-move) ease-in-out, visibility 0s linear var(--ls-move);
+}
+/* Only a tall Card body scrolls, inside the Card. */
+.ls-card__main { flex: 1 1 auto; min-width: 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 2px; }
+.ls-card__error { margin: 0; }
+
+/* Corner page curls: Previous bottom left, Next bottom right, inside the card frame. */
+.ls-bar {
+  position: absolute;
+  left: 2px;
+  right: 2px;
+  bottom: calc(var(--ls-pile) + 2px);
+  z-index: 5;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  pointer-events: none;
+}
+.ls-bar__pos { align-self: center; font-family: var(--ls-font-pixel); font-size: 14px; padding-bottom: 8px; }
+.ls-curl {
+  pointer-events: auto;
+  position: relative;
+  width: var(--ls-tap);
+  height: var(--ls-tap);
+  padding: 0;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+  color: var(--ls-ink);
+}
+.ls-curl svg { display: block; width: 100%; height: 100%; }
+.ls-curl .ls-curl__fill { fill: var(--ls-paper); }
+.ls-curl .ls-curl__line { fill: none; stroke: var(--ls-ink); stroke-width: 2; stroke-linejoin: miter; }
+.ls-curl .ls-curl__ink { fill: var(--ls-ink); }
+.ls-curl:hover .ls-curl__fill { fill: var(--ls-dither); }
+.ls-curl:active { transform: translate(1px, 1px); }
+
+/* Index tabs: one per visible edge of the pile. Tapping one jumps to that Card. */
+.ls-tabs { flex: 0 0 auto; display: flex; gap: 4px; padding: 0 4px; }
+.ls-tab {
+  flex: 1 1 0;
+  min-width: var(--ls-tap);
+  min-height: var(--ls-tap);
+  padding: 0 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--ls-paper);
+  background-image: repeating-linear-gradient(0deg, transparent 0 2px, var(--ls-dither) 2px 3px);
+  color: var(--ls-ink);
+  border: var(--ls-border) solid var(--ls-ink);
+  border-top-width: 6px;
+  border-radius: 0;
+  box-shadow: 2px 2px 0 var(--ls-ink);
+  font-family: var(--ls-font-pixel);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  touch-action: manipulation;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.ls-tab:active { box-shadow: none; transform: translate(2px, 2px); }
+
+.ls-card__heading, .ls-card__title, .ls-card-heading {
+  margin: 0 0 12px;
+  font-family: var(--ls-font-pixel);
+  font-weight: 400;
+  font-size: 22px;
+  line-height: 1.25;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+.ls-card__body, .ls-card-body, .ls-build, .ls-say { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.ls-card__text { margin: 0; }
+.ls-card__art { min-width: 0; min-height: 0; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+.ls-card__art > svg { display: block; width: 100%; height: auto; max-height: 30dvh; }
+.ls-card__list { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
+.ls-card__links { list-style: none; padding-left: 0; }
+.ls-note { margin: 0; padding: 8px 12px; border: var(--ls-border) solid var(--ls-ink); background: var(--ls-paper); }
+
+/* Controls */
+.ls-label { font-weight: 700; }
+.ls-textarea {
+  width: 100%;
+  min-height: 96px;
+  padding: 10px 12px;
+  background: var(--ls-paper);
+  border: var(--ls-border) solid var(--ls-ink);
+  border-radius: 0;
+  resize: vertical;
+}
+.ls-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.ls-btn {
+  min-height: var(--ls-tap);
+  min-width: var(--ls-tap);
+  padding: 0 16px;
+  background: var(--ls-paper);
+  color: var(--ls-ink);
+  border: var(--ls-border) solid var(--ls-ink);
+  border-radius: 0;
+  box-shadow: 2px 2px 0 var(--ls-ink);
+  font-weight: 700;
+  cursor: pointer;
+}
+.ls-btn:active { box-shadow: none; transform: translate(2px, 2px); }
+.ls-btn:disabled { opacity: 1; background: var(--ls-dither); color: var(--ls-muted); border-style: dashed; box-shadow: none; cursor: not-allowed; }
+.ls-btn--primary { background: var(--ls-ink); color: var(--ls-paper); }
+.ls-btn--primary:disabled { background: var(--ls-dither); color: var(--ls-muted); }
+.ls-chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.ls-chip {
+  min-height: var(--ls-tap);
+  padding: 0 14px;
+  background: var(--ls-paper);
+  color: var(--ls-ink);
+  border: var(--ls-border) solid var(--ls-ink);
+  border-radius: 999px;
+  cursor: pointer;
+}
+.ls-chip:hover { background: var(--ls-dither); }
+.ls-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--ls-tap);
+  color: var(--ls-ink);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Say demo */
+.ls-say__scene { padding: 12px; border: var(--ls-border) solid var(--ls-ink); min-height: 180px; }
+.ls-say__sentence { margin: 0 0 12px; font-weight: 700; }
+.ls-say__cards { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.ls-say__card {
+  display: flex;
+  justify-content: space-between;
+  padding: 8px 12px;
+  border: var(--ls-border) solid var(--ls-ink);
+  box-shadow: 3px 3px 0 var(--ls-ink);
+  background: var(--ls-paper);
+}
+.ls-say__price { font-family: var(--ls-font-pixel); }
+
+/* Theme demo */
+.ls-theme-demo__choices { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; border: 0; min-width: 0; }
+.ls-theme-demo__choice {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--ls-tap);
+  padding: 0 12px;
+  border: var(--ls-border) solid var(--ls-ink);
+  cursor: pointer;
+}
+.ls-theme-demo__choice:has(input:checked) { background: var(--ls-ink); color: var(--ls-paper); }
+.ls-theme-demo__choice input { width: 20px; height: 20px; accent-color: var(--ls-ink); }
+.ls-theme-demo__demo {
+  max-height: 340px;
+  overflow: hidden;
+  border: var(--ls-border) solid var(--ls-ink);
+  box-shadow: var(--ls-shadow);
+  pointer-events: none;
+}
+
+/* Gallery */
+.ls-gallery__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.ls-gallery__item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  width: 100%;
+  min-height: var(--ls-tap);
+  padding: 10px 12px;
+  text-align: left;
+  background: var(--ls-paper);
+  border: var(--ls-border) solid var(--ls-ink);
+  box-shadow: 3px 3px 0 var(--ls-ink);
+  cursor: pointer;
+}
+.ls-gallery__item:active { box-shadow: none; transform: translate(3px, 3px); }
+.ls-gallery__name { font-weight: 700; }
+.ls-gallery__text { color: var(--ls-muted); font-size: 14px; }
+
+/* Reduced_Motion: no transition and no animation, the new Card appears at once. */
+@media (prefers-reduced-motion: reduce) {
+  .ls-card, .ls-card:not([data-pos='top']), .ls-btn, .ls-gallery__item, .ls-tab, .ls-curl { transition: none; animation: none; }
+  .ls-card[data-pos='before'], .ls-card[data-pos='after'] { transform: none; }
+}
+
+/* Short phones: the art gives way to the controls. */
+@media (max-width: 899px) and (max-height: 640px) {
+  /* Not on the gallery Card: its art holds the four shop-front buttons. */
+  .ls-card:not([data-card='gallery']) .ls-card__art { display: none; }
+}
+
+/* Phones and small tablets: art sits below the text. */
+@media (max-width: 899px) {
+  .ls-card__art { order: 2; }
+}
+
+/* Desktop: a deck about 900 px wide, card body in two columns. The cards' own .ls-card__split
+   wrapper (cards.css) lays out its two columns itself, so this rule skips it. */
+@media (min-width: 900px) {
+  .ls { padding-top: max(24px, env(safe-area-inset-top)); }
+  .ls-card { padding: 24px 24px 56px; }
+  .ls-card :has(> .ls-card__text):has(> .ls-card__art):not(.ls-card__split) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-auto-flow: row dense;
+    align-items: start;
+    column-gap: 24px;
+  }
+  .ls-card :has(> .ls-card__text):has(> .ls-card__art):not(.ls-card__split) > * { grid-column: 1 / -1; }
+  .ls-card :has(> .ls-card__text):has(> .ls-card__art):not(.ls-card__split) > .ls-card__text { grid-column: 1; }
+  .ls-card :has(> .ls-card__text):has(> .ls-card__art):not(.ls-card__split) > .ls-card__art { grid-column: 2; align-self: stretch; }
+}

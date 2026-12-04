@@ -30,7 +30,10 @@ export interface ApiRequest {
   bodyBytes?: Uint8Array
   contentType?: string
   ownerToken?: string
+  /** Anonymous per-device id, sent only with publish. The server stores a hash of it. */
+  deviceToken?: string
 }
+
 export interface ApiResponse {
   status: number
   body: unknown
@@ -90,6 +93,7 @@ export function createHttpTransport(baseUrl: string, fetchImpl: typeof fetch = f
     const headers: Record<string, string> = {}
     if (req.bodyBytes !== undefined) headers['content-type'] = req.contentType ?? 'application/octet-stream'
     else if (req.body !== undefined) headers['content-type'] = 'application/json'
+    if (req.deviceToken) headers['x-device-token'] = req.deviceToken
     if (req.ownerToken) headers.authorization = `Bearer ${req.ownerToken}`
     let res: Response
     try {
@@ -177,9 +181,9 @@ const seg = encodeURIComponent
 // Operations
 // ---------------------------------------------------------------------------
 
-export function publish(storefront: Storefront): Promise<PublishResponse> {
+export function publish(storefront: Storefront, deviceToken?: string): Promise<PublishResponse> {
   return call(
-    { method: 'POST', path: '/storefronts', body: JSON.stringify({ storefront }) },
+    { method: 'POST', path: '/storefronts', body: JSON.stringify({ storefront }), deviceToken },
     PublishResponseSchema,
   )
 }

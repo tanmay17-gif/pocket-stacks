@@ -12,7 +12,7 @@ it('renders the café shop with every product and the save controls', () => {
     createElement(ShopEditor, { stack, stackId: 'x', db: new PocketStacksDB('render-test'), onSaved: () => {}, onClose: () => {} }),
   )
   expect(html).toContain('Shop name')
-  expect(html).toContain('WhatsApp number')
+  expect(html).toContain('WhatsApp number (optional)')
   expect(html).toContain('PRODUCTS (8/50)')
   expect(html).toContain('Espresso')
   expect(html).toContain('SOLD OUT')

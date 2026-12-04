@@ -26,6 +26,12 @@
   max-width: min(100%, var(--ps-page-max));
   margin: 0 auto;
 }
+/* One side gutter for the hero scene, its info panel and the product list: 16 px on phones, 24 px from 768 px. */
+@media (min-width: 768px) {
+  .ps-page {
+    padding-inline: var(--ps-space-6);
+  }
+}
 
 .ps-page--with-bar {
   padding-bottom: calc(var(--ps-bar-height) + var(--ps-space-6));
@@ -90,6 +96,22 @@
   color: var(--ps-color-disabled);
 }
 
+.ps-card__frame {
+  display: block;
+  flex: none;
+  width: 100%;
+  max-width: var(--ps-photo-w);
+}
+.ps-root[data-layout='list'] .ps-card__frame {
+  width: var(--ps-photo-w);
+}
+.ps-root[data-layout='grid'] .ps-card__frame {
+  max-width: 100%;
+}
+.ps-hero__tile > span {
+  width: 100%;
+  height: 100%;
+}
 .ps-card__media,
 .ps-card__photo {
   display: flex;
@@ -108,15 +130,14 @@
   object-fit: cover;
 }
 
-.ps-card__emoji {
-  font-size: var(--ps-font-size-xl);
+.ps-card__media {
+  overflow: hidden;
 }
 
-.ps-card__placeholder {
-  width: 50%;
-  height: 50%;
-  border: var(--ps-border-width) solid var(--ps-color-border);
-  border-radius: var(--ps-radius-pill);
+.ps-card__pattern {
+  width: 100%;
+  height: 100%;
+  color: var(--ps-color-text);
 }
 
 .ps-card__body {
@@ -433,28 +454,85 @@
   max-width: 100%;
 }
 
-/* Shop hero. The colour reaches both screen edges while the content keeps the page width. */
+/* Shop hero: one composed picture. The art (cover, collage or drawn shopfront) fills the page width between the side gutters; the text sits on a solid panel over its lower edge. */
 .ps-hero {
   container-type: inline-size;
+  position: relative;
   margin: calc(var(--ps-space-4) * -1) 0 0;
-  background: var(--ps-hero-bg);
-  color: var(--ps-hero-text);
-  box-shadow: 0 0 0 var(--ps-bleed) var(--ps-hero-bg);
-  clip-path: inset(0 calc(var(--ps-bleed) * -1));
+  color: var(--ps-color-text);
 }
-
 .ps-hero__inner {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  align-items: center;
-  gap: var(--ps-space-6);
-  padding: var(--ps-hero-pad) 0;
 }
-
-.ps-hero__text {
+.ps-hero__art {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  gap: var(--ps-border-width);
+  /* The art keeps the page gutter, so it lines up with the panel and the product list. The photo still covers its box. */
+  width: 100%;
+  min-height: var(--ps-hero-min);
+  margin-inline: 0;
+  overflow: hidden;
+  background: var(--ps-hero-bg);
+}
+.ps-hero__art[data-count='2'] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.ps-hero__art[data-count='3'] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: minmax(0, 2fr) minmax(0, 1fr);
+}
+.ps-hero__art[data-count='3'] .ps-hero__tile:first-child {
+  grid-column: 1 / -1;
+}
+.ps-hero__tile {
+  position: relative;
+  display: block;
   min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--ps-color-bg);
 }
-
+.ps-hero__tile > span,
+.ps-hero__tile > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.ps-hero__photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.ps-hero__pattern {
+  width: 100%;
+  height: 100%;
+  color: var(--ps-color-text);
+}
+.ps-hero__tile > .ps-develop > button {
+  z-index: 2;
+  top: var(--ps-space-2);
+  right: var(--ps-space-2);
+  bottom: auto;
+}
+.ps-hero__text {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+  margin: calc(var(--ps-hero-overlap) * -1) 0 var(--ps-space-4);
+  padding: var(--ps-space-4);
+  border: var(--ps-border-width) solid var(--ps-color-border);
+  background: var(--ps-color-surface);
+  color: var(--ps-color-text);
+  box-shadow: var(--ps-shadow-card);
+}
+.ps-hero__text:empty {
+  display: none;
+}
 .ps-header.ps-hero h1,
 .ps-header.ps-hero .ps-title {
   font-size: var(--ps-hero-title);
@@ -462,116 +540,179 @@
   line-height: 1.05;
   overflow-wrap: break-word;
 }
-
 .ps-hero .ps-tagline {
-  margin: var(--ps-space-3) 0 0;
-  color: inherit;
+  margin: var(--ps-space-2) 0 0;
+  color: var(--ps-color-text);
   font-size: var(--ps-font-size-lg);
 }
-
 .ps-hero__actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--ps-space-3) var(--ps-space-4);
-  margin: var(--ps-space-6) 0 0;
+  margin: var(--ps-space-4) 0 0;
   font-weight: 600;
 }
-
 .ps-hero__cta {
   padding: 0 var(--ps-space-6);
-  border-color: var(--ps-hero-accent);
-  background: var(--ps-hero-accent);
-  color: var(--ps-hero-on-accent);
 }
-
 .ps-root .ps-hero :focus-visible {
-  outline-color: var(--ps-hero-text);
+  outline-color: var(--ps-color-primary);
 }
-
-.ps-hero__art {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--ps-space-3);
-}
-
-.ps-hero__tile {
+/* Drawn shopfront: the name is real text on a signboard above a 1-bit scene coloured by theme variables. */
+.ps-hero[data-art='scene'] .ps-hero__art {
   display: flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 0;
-  aspect-ratio: 1;
-  overflow: hidden;
-  border-radius: var(--ps-radius-md);
+  flex-direction: column;
+  min-height: 0;
   background: var(--ps-color-bg);
 }
-
-.ps-hero__photo {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.ps-hero__emoji {
-  font-size: var(--ps-hero-emoji);
-  line-height: 1;
-}
-
-.ps-hero__art[data-count='1'] {
-  grid-template-columns: minmax(0, 1fr);
-}
-
-.ps-hero__art[data-count='1'] .ps-hero__tile {
-  aspect-ratio: var(--ps-photo-ratio);
-}
-
-.ps-hero__art[data-count='2'] {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-@container (min-width: 640px) {
-  .ps-hero__inner {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  }
-
-  .ps-hero__art[data-count='3'] {
-    grid-template-columns: 2fr 1fr;
-  }
-
-  .ps-hero__art[data-count='3'] .ps-hero__tile:first-child {
-    grid-row: span 2;
-    aspect-ratio: auto;
-  }
-}
-
-.ps-root[data-header='centered'] .ps-hero__inner {
-  grid-template-columns: minmax(0, 1fr);
+.ps-hero__sign {
+  flex: none;
+  padding: var(--ps-space-4);
+  border-bottom: calc(var(--ps-border-width) * 3) solid var(--ps-color-text);
+  background: var(--ps-hero-bg);
+  color: var(--ps-hero-text);
   text-align: center;
 }
-
-.ps-root[data-header='centered'] .ps-hero__actions {
-  justify-content: center;
+.ps-header.ps-hero .ps-hero__sign h1,
+.ps-header.ps-hero .ps-hero__sign .ps-title {
+  color: inherit;
 }
-
-.ps-root[data-header='centered'] .ps-hero__art {
+.ps-hero__scene {
+  display: block;
+  flex: none;
   width: 100%;
-  max-width: var(--ps-hero-art-max);
-  margin: 0 auto;
+  height: var(--ps-hero-scene-h);
 }
-
-.ps-root[data-header='centered'] .ps-hero__art[data-count='3'] {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+.ps-scene__ink {
+  fill: var(--ps-color-text);
 }
-
-.ps-root[data-header='centered'] .ps-hero__art[data-count='3'] .ps-hero__tile:first-child {
-  grid-row: auto;
-  aspect-ratio: 1;
+.ps-scene__paper {
+  fill: var(--ps-color-surface);
 }
-
-.ps-root[data-header='split'] .ps-hero__cta {
+.ps-scene__accent {
+  fill: var(--ps-color-primary);
+}
+/* Classic: a window frame with a title bar. */
+.ps-root[data-layout='stack'] .ps-hero__inner {
+  border: var(--ps-border-width) solid var(--ps-color-border);
+  background: var(--ps-color-bg);
   box-shadow: var(--ps-shadow-card);
 }
-
+.ps-root[data-layout='stack'] .ps-hero__inner::before {
+  content: '';
+  height: var(--ps-hero-bar);
+  border-bottom: var(--ps-border-width) solid var(--ps-color-border);
+  background:
+    linear-gradient(var(--ps-color-surface), var(--ps-color-surface)) var(--ps-space-2) 50% / var(--ps-hero-box) var(--ps-hero-box) no-repeat,
+    repeating-linear-gradient(var(--ps-color-text) 0 var(--ps-border-width), var(--ps-color-surface) var(--ps-border-width) calc(var(--ps-border-width) * 3));
+}
+.ps-root[data-layout='stack'] .ps-hero__art {
+  width: 100%;
+  margin-inline: 0;
+}
+.ps-root[data-layout='stack'] .ps-hero__text {
+  margin-inline: var(--ps-space-3);
+}
+/* Modern: full-bleed art; on desktop the text becomes a side panel over it. */
+@container (min-width: 720px) {
+  .ps-root[data-layout='editorial'] .ps-hero__art,
+  .ps-root[data-layout='editorial'] .ps-hero__text {
+    grid-area: 1 / 1;
+  }
+  .ps-root[data-layout='editorial'] .ps-hero__text {
+    align-self: center;
+    justify-self: end;
+    width: var(--ps-hero-side);
+    margin: var(--ps-space-6);
+  }
+}
+/* Cafe: an arched frame and a menu-card panel. */
+.ps-root[data-layout='menu'] .ps-hero__art {
+  width: 100%;
+  max-width: var(--ps-hero-arch-max);
+  margin-inline: auto;
+  border: calc(var(--ps-border-width) * 3) solid var(--ps-color-border);
+  border-radius: 50% 50% 0 0 / 26% 26% 0 0;
+}
+.ps-root[data-layout='menu'] .ps-hero[data-art='scene'] .ps-hero__art {
+  border-radius: var(--ps-radius-lg) var(--ps-radius-lg) 0 0;
+}
+.ps-root[data-layout='menu'] .ps-hero__tile > .ps-develop > button {
+  right: auto;
+  left: 50%;
+  transform: translateX(-50%);
+}
+.ps-root[data-layout='menu'] .ps-hero__text {
+  width: 100%;
+  max-width: var(--ps-hero-card-max);
+  margin-inline: auto;
+  border: calc(var(--ps-border-width) * 3) double var(--ps-color-border);
+  border-radius: var(--ps-radius-md);
+  text-align: center;
+}
+.ps-root[data-layout='menu'] .ps-hero__actions {
+  justify-content: center;
+}
+.ps-root[data-layout='menu'] .ps-hero .ps-tagline {
+  font-style: italic;
+}
+/* Street: a poster whose huge name overlaps the photo. */
+.ps-root[data-layout='poster'] .ps-hero__art {
+  border-bottom: calc(var(--ps-border-width) * 3) solid var(--ps-color-border);
+}
+.ps-root[data-layout='poster'] .ps-hero__text {
+  padding-top: var(--ps-space-3);
+}
+.ps-root[data-layout='poster'] .ps-hero__text > h1,
+.ps-root[data-layout='poster'] .ps-hero__text > .ps-title {
+  display: block;
+  position: relative;
+  width: fit-content;
+  max-width: 100%;
+  margin: calc(var(--ps-space-6) * -2.5) 0 var(--ps-space-2);
+  padding: var(--ps-space-1) var(--ps-space-3);
+  border: var(--ps-border-width) solid var(--ps-color-border);
+  background: var(--ps-hero-accent);
+  color: var(--ps-hero-on-accent);
+  box-shadow: var(--ps-shadow-card);
+  font-size: var(--ps-hero-poster-title);
+  line-height: 0.95;
+  transform: rotate(-2deg);
+}
+/* Dark: a cinematic full-bleed frame with a vignette. */
+.ps-root[data-layout='filmstrip'] .ps-hero[data-art='cover'] .ps-hero__art::after,
+.ps-root[data-layout='filmstrip'] .ps-hero[data-art='collage'] .ps-hero__art::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(var(--ps-color-bg) 0, transparent 14%, transparent 55%, var(--ps-color-bg) 100%),
+    radial-gradient(ellipse at center, transparent 55%, var(--ps-color-bg) 130%);
+}
+.ps-root[data-layout='filmstrip'] .ps-hero__text {
+  border-width: calc(var(--ps-border-width) * 3) 0 0;
+  border-top-color: var(--ps-color-primary);
+}
+.ps-root[data-layout='filmstrip'] .ps-hero h1,
+.ps-root[data-layout='filmstrip'] .ps-hero .ps-title {
+  letter-spacing: var(--ps-hero-tracking);
+}
+/* Embedded previews stay inside their own box. */
+.ps-root .ps-hero--embedded .ps-hero__art {
+  width: 100%;
+  min-height: 0;
+  margin-inline: 0;
+  aspect-ratio: var(--ps-cover-ratio);
+}
+.ps-root .ps-hero--embedded[data-art='scene'] .ps-hero__art {
+  aspect-ratio: auto;
+}
+.ps-root .ps-hero--embedded .ps-hero__scene {
+  height: auto;
+  aspect-ratio: 8 / 5;
+}
 .ps-shop {
   scroll-margin-top: var(--ps-space-4);
 }
@@ -610,4 +751,303 @@
     transition-delay: 0s !important;
     scroll-behavior: auto !important;
   }
+}
+.ps-develop {
+  position: relative;
+  display: block;
+}
+.ps-develop__canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  image-rendering: pixelated;
+}
+/* The canvas carries the img's class, so box, aspect ratio, object-fit and object-position match the img in every layout. */
+.ps-develop__canvas:not([class*='__photo']) {
+  width: 100%;
+  height: 100%;
+}
+.ps-develop__canvas[data-ready='false'] {
+  display: none;
+}
+.ps-develop__toggle {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  min-width: var(--ps-tap-min);
+  min-height: var(--ps-tap-min);
+  max-width: 100%;
+  padding: 0 var(--ps-space-2);
+  background: var(--ps-color-surface);
+  color: var(--ps-color-text);
+  border: var(--ps-border-width) solid var(--ps-color-border);
+  cursor: pointer;
+}
+
+/* Classic colour toggle on a product photo sits under the photo, in flow. */
+.ps-card__frame .ps-develop__toggle {
+  position: static;
+  display: block;
+  margin-top: var(--ps-space-2);
+  margin-left: auto;
+}
+/* Stack composition: one product card at a time (REQ-6.3). Surface variable keeps text readable over photos. */
+.ps-stackbar {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: var(--ps-space-2);
+  margin: 0 0 var(--ps-space-3);
+}
+.ps-stackbar__arrow {
+  flex: none;
+  padding: 0 var(--ps-space-3);
+  font-size: var(--ps-font-size-lg);
+  line-height: 1;
+}
+.ps-stackbar__pos {
+  flex: none;
+  min-width: var(--ps-tap-min);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  color: var(--ps-color-text);
+}
+.ps-stackbar__list {
+  margin-left: auto;
+  padding-inline: var(--ps-space-2);
+  white-space: nowrap;
+}
+.ps-stackbar__live {
+  position: absolute;
+  overflow: hidden;
+  clip-path: inset(50%);
+  margin: 0;
+  width: 0;
+  height: 0;
+  white-space: nowrap;
+}
+.ps-root[data-layout='stack'] .ps-shop {
+  position: relative;
+  /* Vertical scroll stays with the browser; a horizontal drag reaches the swipe handler instead of being cancelled. */
+  touch-action: pan-y;
+}
+.ps-root[data-layout='stack'] .ps-grid {
+  grid-template-columns: 1fr;
+  padding-inline: var(--ps-tap-min);
+}
+/* Tappable edges of the previous and next card: hidden from assistive tech, the buttons above serve them. */
+.ps-stackbar__edge {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: var(--ps-tap-min);
+  min-width: var(--ps-tap-min);
+  min-height: var(--ps-tap-min);
+  padding: 0;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.ps-stackbar__edge--prev {
+  left: 0;
+}
+.ps-stackbar__edge--next {
+  right: 0;
+}
+.ps-root[data-layout='stack'] .ps-card {
+  background: var(--ps-color-surface);
+  color: var(--ps-color-text);
+}
+.ps-root[data-layout='stack'] .ps-card[data-stack-off] {
+  display: none;
+}
+
+/* Editorial composition: a large cover, then the Products as a numbered index (REQ-6.4). Same DOM, CSS only. */
+.ps-root[data-layout='editorial'] .ps-shop {
+  counter-reset: ps-index;
+}
+.ps-root[data-layout='editorial'] .ps-grid {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+}
+.ps-root[data-layout='editorial'] .ps-card {
+  flex-direction: row;
+  align-items: flex-start;
+  gap: var(--ps-space-3);
+  padding: var(--ps-space-3) 0;
+  border-width: 0 0 var(--ps-border-width);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  counter-increment: ps-index;
+}
+.ps-root[data-layout='editorial'] .ps-card::before {
+  content: counter(ps-index, decimal-leading-zero);
+  flex: none;
+  width: var(--ps-index-num);
+  color: var(--ps-color-text-muted);
+  font-family: var(--ps-font-heading);
+  font-size: var(--ps-font-size-lg);
+  font-weight: var(--ps-heading-weight);
+}
+.ps-root[data-layout='editorial'] .ps-card__frame {
+  width: var(--ps-index-photo);
+  max-width: var(--ps-index-photo);
+}
+.ps-root[data-layout='editorial'] .ps-card__media,
+.ps-root[data-layout='editorial'] .ps-card__photo {
+  width: 100%;
+  max-width: var(--ps-index-photo);
+}
+.ps-root[data-layout='editorial'] .ps-card__name {
+  font-family: var(--ps-font-heading);
+  font-size: var(--ps-font-size-lg);
+}
+/* Menu composition: a printed menu. Name, a dotted leader, then the price on one row; the description sits below (REQ-6.5). Same DOM, CSS only. */
+.ps-root[data-layout='menu'] .ps-grid {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+}
+.ps-root[data-layout='menu'] .ps-card {
+  flex-direction: row;
+  align-items: flex-start;
+  gap: var(--ps-space-3);
+  padding: var(--ps-space-3) 0;
+  border-width: 0 0 var(--ps-border-width);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.ps-root[data-layout='menu'] .ps-card__frame {
+  width: var(--ps-menu-photo);
+  max-width: var(--ps-menu-photo);
+}
+.ps-root[data-layout='menu'] .ps-card__media,
+.ps-root[data-layout='menu'] .ps-card__photo {
+  width: 100%;
+  max-width: var(--ps-menu-photo);
+}
+.ps-root[data-layout='menu'] .ps-card__body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  column-gap: var(--ps-space-2);
+  row-gap: var(--ps-space-1);
+}
+.ps-root[data-layout='menu'] .ps-card__name {
+  grid-column: 1;
+  grid-row: 1;
+  display: flex;
+  align-items: baseline;
+  gap: var(--ps-space-2);
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-family: var(--ps-font-heading);
+  font-size: var(--ps-font-size-lg);
+}
+.ps-root[data-layout='menu'] .ps-card__name::after {
+  content: '';
+  flex: 1 0 var(--ps-leader-min);
+  border-bottom: var(--ps-border-width) dotted var(--ps-color-border);
+}
+.ps-root[data-layout='menu'] .ps-card__price {
+  grid-column: 2;
+  grid-row: 1;
+  font-family: var(--ps-font-heading);
+  font-size: var(--ps-font-size-lg);
+  white-space: nowrap;
+}
+.ps-root[data-layout='menu'] .ps-card__desc {
+  grid-column: 1 / -1;
+  grid-row: 2;
+}
+.ps-root[data-layout='menu'] .ps-card__footer {
+  grid-column: 1 / -1;
+  grid-row: 3;
+}
+/* Poster composition: oversized prices, each Product in a ticket-style frame (REQ-6.6). Same DOM, CSS only. */
+.ps-root[data-layout='poster'] .ps-grid {
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--ps-space-4);
+}
+.ps-root[data-layout='poster'] .ps-card {
+  min-width: 0;
+  border: calc(var(--ps-border-width) * 2) solid var(--ps-color-border);
+  border-radius: var(--ps-radius-sm);
+  background: var(--ps-color-surface);
+  color: var(--ps-color-text);
+  box-shadow: var(--ps-shadow-card);
+  container-type: inline-size;
+}
+.ps-root[data-layout='poster'] .ps-card__name {
+  overflow-wrap: anywhere;
+  font-family: var(--ps-font-heading);
+  font-size: var(--ps-font-size-lg);
+}
+.ps-root[data-layout='poster'] .ps-card__price {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  color: var(--ps-color-primary);
+  font-family: var(--ps-font-heading);
+  font-size: var(--ps-poster-price);
+  font-weight: var(--ps-heading-weight);
+  line-height: 1.1;
+}
+.ps-root[data-layout='poster'] .ps-card__footer {
+  margin-top: var(--ps-space-2);
+  padding-top: var(--ps-space-2);
+  border-top: var(--ps-poster-stub) dashed var(--ps-color-border);
+}
+/* Filmstrip composition: full-bleed photos in a strip that scrolls inside its own region, never the page (REQ-6.7). Same DOM, CSS only. Text sits below the photo on the card surface. */
+.ps-root[data-layout='filmstrip'] .ps-grid {
+  display: flex;
+  flex-direction: row;
+  gap: var(--ps-space-3);
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  padding-bottom: var(--ps-space-2);
+}
+.ps-root[data-layout='filmstrip'] .ps-card {
+  flex: 0 0 var(--ps-strip-card);
+  padding: 0;
+  overflow: hidden;
+  scroll-snap-align: start;
+}
+.ps-root[data-layout='filmstrip'] .ps-card__frame {
+  width: 100%;
+  max-width: 100%;
+}
+.ps-root[data-layout='filmstrip'] .ps-card__media,
+.ps-root[data-layout='filmstrip'] .ps-card__photo {
+  width: 100%;
+  max-width: 100%;
+  border-radius: 0;
+}
+.ps-root[data-layout='filmstrip'] .ps-card__body {
+  padding: var(--ps-space-3);
+  overflow-wrap: anywhere;
+}
+.ps-root[data-layout='filmstrip'] .ps-card__name {
+  font-family: var(--ps-font-heading);
+  font-size: var(--ps-font-size-lg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .ps-root[data-layout='filmstrip'] .ps-grid {
+    scroll-snap-type: none;
+    scroll-behavior: auto;
+  }
+}
+
+/* Tracking page: room between the WhatsApp handoff and the Back button. */
+.ps-page > .ps-btn--secondary {
+  margin-top: var(--ps-space-4);
+}
+.ps-page .ps-handoff__link {
+  margin-bottom: var(--ps-space-2);
 }

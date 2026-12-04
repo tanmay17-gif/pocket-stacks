@@ -93,3 +93,32 @@ describe('Property 4: Schema migration preserves existing data', () => {
     expect(out.storefront).toBeUndefined()
   })
 })
+
+describe('v4 to v5 migration', () => {
+  /** **Validates: Requirements 3.1, 9.5** */
+  it('stamps version 5 and changes no other data', () => {
+    const v4 = {
+      schemaVersion: 4,
+      name: 'Shop',
+      version: 2,
+      forkedFrom: { name: 'Orig', version: 1 },
+      collections: {},
+      cards: [{ id: 'c0', title: 'Card', components: [] }],
+      questions: [],
+      storefront: {
+        shopName: 'S',
+        themeId: 'warm-bakery',
+        currency: 'INR',
+        whatsapp: '',
+        products: [{ id: 'p1', name: 'Tea', description: '', priceMinorUnits: 100, category: 'x', available: true }],
+        copyPermission: true,
+      },
+    }
+    const original = structuredClone(v4)
+    const out = migrate(v4, 4) as Record<string, unknown>
+    expect(out.schemaVersion).toBe(5)
+    expect({ ...out, schemaVersion: 4 }).toEqual(original)
+    expect(v4).toEqual(original)
+    expect(loadStack(v4).schemaVersion).toBe(5)
+  })
+})

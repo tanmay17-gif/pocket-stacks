@@ -15,7 +15,8 @@ inclusion: always
 - Tests: Vitest for unit tests, fast-check for property-based tests.
 - Hosting: AWS Amplify (static hosting).
 - Storefront backend: AWS SAM (`infra/template.yaml`), one HTTP API, Lambda on Node 22, one on-demand DynamoDB table with TTL. Only published storefronts and customer orders are stored there.
-- Images: the `images` table in IndexedDB (Dexie, additive version, keyed by `id`, indexed by `stackId`) holds photo blobs outside the stack JSON. The Photo_Pipeline in `src/photos/` decodes on the device, applies orientation, scales to at most 600 px (160 px minimum), encodes WebP (JPEG fallback) to at most 40,960 bytes and strips metadata. Limits live in `src/photos/constants.ts` and are shared with the server.
+- Images: the `images` table in IndexedDB (Dexie, additive version, keyed by `id`, indexed by `stackId`) holds photo blobs outside the stack JSON. A stack references photos through Image_Id keys, listed in `IMAGE_KEYS` in `src/photos/stripPhotos.ts`: a product's `imageId` and the storefront's `coverImageId` (`schemaVersion` 5, stamp-only migration from 4). The Photo_Pipeline in `src/photos/` decodes on the device, applies orientation, scales to at most 600 px (160 px minimum), encodes WebP (JPEG fallback) to at most 40,960 bytes and strips metadata. Limits live in `src/photos/constants.ts` and are shared with the server.
+- Art: the Drawn_Pattern (`src/art/`) and the fan are generated in code. No new image, font or sound file was added for them.
 - Fonts: self-hosted through `@fontsource` Latin files, `font-display: swap`, no outside font origin. Each theme loads only its own font files. Every font has a row in `CREDITS.md`.
 - Content Security Policy (`buildCsp` in `vite.config.ts`): `img-src 'self' data: blob:` plus the storefront API origin so published photos load; `font-src 'self'`.
 - Order alerts: the `alertLedger` table in IndexedDB (Dexie version 4, `&orderId, shopId, raisedAt`) holds one row per Order_Id already alerted, written before any alert channel runs. The `orderCache` table (version 5) shares poll results between tabs and is not part of backups. Alert settings are rows in `settings`.
@@ -32,16 +33,19 @@ src/
   share/       share links, order forms, order import, wa.me helpers
   storefront/  publish, public customer page, orders inbox, API client, in-memory API
     theme/     theme registry (the only file with literal customer-page style values)
-    customerPage/  public page components and CSS
+    customerPage/  public page components and CSS, `DevelopImage.tsx` and `developLoop.ts` (photo develop effect), `dither.ts`
     server/    storefront service, including image endpoints
-  photos/      photo pipeline, image store, magic bytes, limits
+  photos/      photo pipeline, image store, magic bytes, limits, `stripPhotos.ts` (`IMAGE_KEYS`), `dither.ts` (re-export of `src/storefront/customerPage/dither.ts`)
+  flip/        flip controller and `useFlip` hook for card turns
+  art/         art drawn in code (Drawn_Pattern), no image files
   landing/     landing page gallery, starter stacks, returning flag
     page/      modern landing page (lazy-loaded chunk)
+    stack/     landing card stack (`LandingStack.tsx`, card copy, `cards/`)
   alerts/      alert center, alert ledger, settings, channels, multi-shop poller
   copy/        Make it mine: copy payload, copy stack builder, family line
   bills/       bill templates and PDF generation
   stacks/      starter stacks (JSON)
-  ui/          app shell, chat editor, retro widgets
+  ui/          app shell, chat editor, retro widgets, `HomeDeck.tsx` (shipped; mounted in HomeScreen in `src/App.tsx`)
 infra/         Lambda handler and deployment config
 ```
 

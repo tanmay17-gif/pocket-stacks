@@ -1,0 +1,129 @@
+/* Home_Deck: a fan of tall 1-bit index cards. Each card overlaps the one before it,
+   so only its top strip (index tab with the app name) shows. Every strip is 52 px tall,
+   so every app stays tappable (44 px minimum) however many there are.
+   One column, so nothing scrolls sideways from 320 px to 1440 px. Only transform and opacity animate. */
+.ps-deck {
+  --ps-deck-card: 168px;
+  --ps-deck-strip: 52px;
+  list-style: none;
+  margin: 0 auto;
+  padding: 4px 8px 8px 4px;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 480px;
+  box-sizing: border-box;
+  overflow-x: clip;
+}
+
+.ps-deck__empty {
+  margin: 0;
+}
+
+.ps-deck__item {
+  position: relative;
+  min-width: 0;
+  height: var(--ps-deck-card);
+  /* Fan: each card tilts a little around its left edge. */
+  transform-origin: 0 100%;
+}
+/* Later cards lie on top of earlier ones and leave the earlier strip visible. */
+.ps-deck__item + .ps-deck__item {
+  margin-top: calc(var(--ps-deck-strip) - var(--ps-deck-card));
+}
+.ps-deck__item[data-fan='0'] { transform: rotate(0deg); }
+.ps-deck__item[data-fan='1'] { transform: rotate(-0.6deg); }
+.ps-deck__item[data-fan='2'] { transform: rotate(0.5deg); }
+.ps-deck__item[data-fan='3'] { transform: rotate(-0.3deg); }
+
+.ps-deck__card {
+  position: relative;
+  /* Pin the tab to the top edge so it stays inside the visible strip. */
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  align-items: flex-start;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  text-align: left;
+  color: #000;
+  background-color: #fff;
+  /* Ruled index-card lines, drawn with a gradient. */
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent 23px,
+    #000 23px,
+    #000 24px
+  );
+  background-position: 0 var(--ps-deck-strip);
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+  border: 2px solid #000;
+  box-shadow: 3px 3px 0 #000;
+  font-size: 1rem;
+  cursor: pointer;
+  transform-origin: 0 50%;
+  transition: transform 220ms ease-out, opacity 220ms ease-out;
+}
+.ps-deck__card:focus-visible {
+  outline: 3px solid #000;
+  outline-offset: 2px;
+  z-index: 1;
+}
+.ps-deck__card:disabled {
+  cursor: default;
+}
+
+/* The index tab: a drawn square-cornered label that carries the app name. */
+.ps-deck__tab {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+  min-height: 44px;
+  max-width: 64%;
+  padding: 6px 12px;
+  background: #fff;
+  border-right: 2px solid #000;
+  border-bottom: 2px solid #000;
+  background-image: radial-gradient(#000 1px, transparent 1px);
+  background-size: 4px 4px;
+  background-position: 0 0;
+}
+.ps-deck__item[data-fan='1'] .ps-deck__tab { margin-left: 18%; border-left: 2px solid #000; }
+.ps-deck__item[data-fan='2'] .ps-deck__tab { margin-left: 36%; border-left: 2px solid #000; }
+.ps-deck__item[data-fan='3'] .ps-deck__tab { margin-left: 18%; border-left: 2px solid #000; }
+
+.ps-deck__corner {
+  flex: none;
+}
+
+.ps-deck__name {
+  min-width: 0;
+  padding: 0 4px;
+  background: #fff;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* Flip-open: the card turns away like a page, then the app opens. */
+.ps-deck__card--opening {
+  transform: perspective(600px) rotateY(-90deg);
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ps-deck__card {
+    transition: none;
+  }
+  .ps-deck__card--opening {
+    transform: none;
+    opacity: 1;
+  }
+}

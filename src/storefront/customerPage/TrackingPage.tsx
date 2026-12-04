@@ -4,6 +4,7 @@ import { fetchOrder, ShopNotFoundError } from '../api/storefrontClient'
 import type { Storefront } from '../../schema/stack'
 import { formatMinorUnits } from './formatMoney'
 import { OrderConfirmation } from './OrderConfirmation'
+import './tracking.css'
 
 export const TIMELINE_STEPS = ['new', 'accepted', 'ready', 'delivered'] as const
 
@@ -37,7 +38,14 @@ export function StatusTimeline({ status }: { status: OrderStatus }) {
               : 'ps-timeline__step'
         return (
           <li key={step} className={cls} aria-current={i === currentIndex ? 'step' : undefined}>
-            {STEP_LABELS[step]}
+            <span className="ps-timeline__marker" aria-hidden="true">
+              {i < currentIndex && (
+                <svg viewBox="0 0 16 16" focusable="false">
+                  <polyline points="3.5,8.5 6.5,11.5 12.5,4.5" />
+                </svg>
+              )}
+            </span>
+            <span className="ps-timeline__label">{STEP_LABELS[step]}</span>
             {i === currentIndex && <span className="ps-timeline__state">Current</span>}
             {i < currentIndex && <span className="ps-timeline__state">Done</span>}
           </li>

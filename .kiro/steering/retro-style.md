@@ -6,7 +6,9 @@ fileMatchPattern: ["src/ui/**", "src/engine/components/**", "src/styles/**", "sr
 # Retro style guide
 ## Scope
 - This guide covers the Classic theme (`classic` in `src/storefront/theme/themes.ts`) and the builder's own identity: app shell, Home screen, SHOP editor, sheets, bottom bar and More menu.
-- The Landing_Page (`src/landing/page/`) is not in this scope. It is full colour and uses the Pixel_Font only for the logo and small accents (at most 24 px). Its palette and rules are in the landing page spec (`.kiro/specs/landing-alerts-remix/`).
+- The landing page is the Landing_Stack (`src/landing/stack/`): 7 flippable Cards in the 1-bit look (black on white, 2px borders, hard offset shadow, Pixel_Font titles). It follows this guide. Its spec is `.kiro/specs/living-stack/`. The older full-colour Landing_Page rules (`.kiro/specs/landing-alerts-remix/`) no longer apply to it.
+- Storefront layouts as shipped (`layout` in `src/storefront/theme/themes.ts`): `classic` = stack, `modern` = editorial, `cafe` = menu, `street` = poster, `dark` = filmstrip. Only `classic` uses the retro look; see `storefront-themes.md`.
+- The DevelopImage cross-fade is 800 ms and animates opacity only. This replaces the old 900 ms Develop_Effect exception. The 150 to 250 ms Motion rule below still applies to card changes. Under `prefers-reduced-motion` nothing animates.
 - The other storefront themes (Modern Clean, Warm Café, Bold Street, Dark Pro) are not bound by the retro palette. Their rules are in `storefront-themes.md`.
 - Builder screens keep this style even when they preview another theme. The preview applies its theme variables to the preview container only.
 

@@ -47,7 +47,7 @@ export function useLocalPhotoUrls(db: PocketStacksDB | undefined, imageIds: read
             next.set(id, url)
           }
         } catch {
-          // A missing or unreadable photo falls back to the emoji.
+          // A missing or unreadable photo falls back to the Drawn_Pattern.
         }
       }
       if (cancelled) made.forEach((u) => URL.revokeObjectURL(u))
@@ -80,6 +80,7 @@ export function ThemePreview({
   const photo = useMemo(
     () => ({
       kind: 'local' as const,
+      /** Resolves a product, or `{ imageId: coverImageId }` for the cover. */
       resolve: (product: { imageId?: string }) => (product.imageId === undefined ? undefined : photos?.get(product.imageId)),
     }),
     [photos],

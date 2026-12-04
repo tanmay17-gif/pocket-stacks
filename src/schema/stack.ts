@@ -210,6 +210,11 @@ export const StorefrontSchema = z
     products: z.array(ProductSchema).max(50),
     /** Whether visitors may copy this shop with "Make it mine". Absent means false. */
     copyPermission: z.boolean().optional(),
+    /** Optional cover photo reference (same Image_Id pattern as a product's imageId). */
+    coverImageId: z
+      .string()
+      .regex(/^[A-Za-z0-9_-]{22,64}$/)
+      .optional(),
   })
   .refine(
     (sf) => new Set(sf.products.map((p) => p.id)).size === sf.products.length,

@@ -1,20 +1,6 @@
-import '@fontsource/inter/400.css'
-import '@fontsource/inter/600.css'
-import '@fontsource/inter/700.css'
-import './landingPage.css'
 import type { PocketStacksDB } from '../../data/db'
 import type { SpeechRecognitionCtor } from '../speech'
-import { BUILD_BOX_ID, SKIP_LINK_TEXT } from './content'
-import { Footer } from './Footer'
-import { Gallery } from './Gallery'
-import { Header } from './Header'
-import { Hero } from './Hero'
-import { HowItWorks } from './HowItWorks'
-import { PhoneMockup } from './PhoneMockup'
-import { PrivacySection } from './PrivacySection'
-import { StorySection } from './StorySection'
-import ThemeShowcase from './ThemeShowcase'
-import { WhySection } from './WhySection'
+import LandingStack from '../stack/LandingStack'
 
 export interface LandingPageProps {
   db: PocketStacksDB
@@ -31,31 +17,11 @@ export interface LandingPageProps {
 }
 
 /**
- * The modern, full-colour first-visit page. Section order (REQ-1.2): Header, Hero,
- * Theme_Showcase, Gallery, how it works, why, Story, privacy, footer. Loaded as its own chunk
- * by `App.tsx`, so returning users never download it (REQ-8.13). Makes no network request on load.
+ * The first-visit page: the Landing_Stack of Cards. Loaded as its own chunk by `App.tsx`, so
+ * returning users never download it. Makes no network request on load.
  */
-export function LandingPage({ db, onCreated, onOpenStack, onOpenMyApps, online, speech }: LandingPageProps) {
-  const skip = (e: React.MouseEvent) => {
-    e.preventDefault()
-    document.getElementById(BUILD_BOX_ID)?.focus()
-  }
-  return (
-    <div className="lp">
-      <a href={`#${BUILD_BOX_ID}`} className="lp-skip" onClick={skip}>
-        {SKIP_LINK_TEXT}
-      </a>
-      <Header onOpenMyApps={onOpenMyApps} />
-      <Hero db={db} onCreated={onCreated} online={online} speech={speech} visual={<PhoneMockup />} />
-      <ThemeShowcase />
-      <Gallery db={db} onOpenStack={onOpenStack} />
-      <HowItWorks />
-      <WhySection />
-      <StorySection />
-      <PrivacySection />
-      <Footer />
-    </div>
-  )
+export function LandingPage(props: LandingPageProps) {
+  return <LandingStack {...props} />
 }
 
 export default LandingPage

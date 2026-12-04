@@ -142,7 +142,7 @@ There are 8 top-level tasks (Requirement 17.10). Every test task is required and
     - Extend `sourceScans.test.ts`. Fail on any `http://` or `https://` address in `src=`, a stylesheet `href=`, `url(` or `@import` apart from `wa.me`, the GitHub constant and the configured API hosts. Fail on the name of the 1980s product, built from string parts so the literal never appears in the repository. Cover Requirements 2.7, 2.8, 4.3 and 6.7: no stock photo, invented review, testimonial or statistic, no claim of user count, rating, price saving or speed figure, and no real person, phone number or business name in the Phone_Mockup.
     - Add a test that every font, sound and icon file shipped by this spec has a `CREDITS.md` row, and that the Content_Security_Policy from `buildCsp` is unchanged for scripts, fonts and styles.
     - _Requirements: 2.7, 2.8, 4.3, 6.7, 6.10, 8.12, 16.9, 17.7, 17.8_
-  - [-] 8.4 Final checkpoint - Ensure all tests pass
+  - [x] 8.4 Final checkpoint - Ensure all tests pass
     - Run the full test command with the lint and type checks. Ensure all tests pass, ask the user if questions arise.
     - _Requirements: 16.10_
 

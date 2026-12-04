@@ -17,6 +17,7 @@ type Op =
   | { kind: 'set'; product: number } // patch: give the product a freshly saved photo
   | { kind: 'reuse'; product: number; from: number } // patch: point product at an image already used elsewhere (or none)
   | { kind: 'clear'; product: number } // patch: remove the product's imageId
+  | { kind: 'cover'; set: boolean } // patch: give the storefront a fresh cover photo, or remove it
   | { kind: 'undo' }
   | { kind: 'restore'; pick: number } // redo-style jump to a retained version
 
@@ -24,6 +25,7 @@ const opArb: fc.Arbitrary<Op> = fc.oneof(
   fc.record({ kind: fc.constant('set' as const), product: fc.nat(2) }),
   fc.record({ kind: fc.constant('reuse' as const), product: fc.nat(2), from: fc.nat(2) }),
   fc.record({ kind: fc.constant('clear' as const), product: fc.nat(2) }),
+  fc.record({ kind: fc.constant('cover' as const), set: fc.boolean() }),
   fc.constant({ kind: 'undo' as const }),
   fc.record({ kind: fc.constant('restore' as const), pick: fc.nat(20) }),
 )
@@ -78,6 +80,18 @@ async function setImage(
   )
 }
 
+async function setCover(db: PocketStacksDB, imageId: string | undefined): Promise<void> {
+  const row = await db.stacks.get(STACK_ID)
+  const previous = row!.stack.storefront!
+  const { coverImageId: _old, ...rest } = previous
+  const next = imageId === undefined ? rest : { ...rest, coverImageId: imageId }
+  await applyPatch(
+    STACK_ID,
+    { type: 'setStorefront', storefront: next, previous } as never,
+    { type: 'setStorefront', storefront: previous, previous: next } as never,
+    db,
+  )
+}
 async function assertInvariant(db: PocketStacksDB, everSaved: Set<string>): Promise<void> {
   const row = await db.stacks.get(STACK_ID)
   const versions = await getVersionsForStack(db, STACK_ID)
@@ -130,6 +144,22 @@ describe('Property 12: Image_Row lifetime matches reachability from saved versio
               case 'reuse': {
                 const products = await currentProducts(db)
                 await setImage(db, op.product, products[op.from]?.imageId)
+                break
+              }
+              case 'cover': {
+                let id: string | undefined
+                if (op.set) {
+                  const saved = await saveImage(db, STACK_ID, {
+                    blob: new Blob([new Uint8Array([4, 5, 6])], { type: 'image/webp' }),
+                    width: 10,
+                    height: 10,
+                    mimeType: 'image/webp',
+                  })
+                  if (!saved.ok) throw new Error('saveImage failed')
+                  everSaved.add(saved.id)
+                  id = saved.id
+                }
+                await setCover(db, id)
                 break
               }
               case 'clear':

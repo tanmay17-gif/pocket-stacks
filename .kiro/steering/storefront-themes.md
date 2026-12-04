@@ -5,14 +5,16 @@ fileMatchPattern: ["src/storefront/theme/**", "src/storefront/customerPage/**", 
 # Storefront themes
 The public customer page and tracking page use one of five themes. The builder keeps the Classic style (`retro-style.md`). Only Classic is bound by the retro palette.
 ## The five themes
-| Id | Name | Layout | Header | Notes |
+| Id | Name | Layout_Id | Header | Notes |
 |---|---|---|---|---|
-| `classic` | Classic 1-bit | grid | centered | Black on white, 2px borders, square cards, hard offset shadow, Silkscreen headings |
-| `modern` | Modern Clean | grid | banner | Inter, teal primary. The fallback theme |
-| `cafe` | Warm Café | list | centered | Lora headings, Nunito body, warm browns |
-| `street` | Bold Street | grid | split | Archivo Black headings, hard shadow, red primary |
-| `dark` | Dark Pro | list | banner | Dark surfaces, Space Grotesk headings, teal primary |
-- Layout is `grid` or `list`. Header style is `centered`, `banner` or `split`. Grid shows at least two cards per row at 360 px. List shows one product per row with photo or emoji beside the text.
+| `classic` | Classic 1-bit | stack | centered | Black on white, 2px borders, square cards, hard offset shadow, Silkscreen headings |
+| `modern` | Modern Clean | editorial | banner | Inter, teal primary. The fallback theme |
+| `cafe` | Warm Café | menu | centered | Lora headings, Nunito body, warm browns |
+| `street` | Bold Street | poster | split | Archivo Black headings, hard shadow, red primary |
+| `dark` | Dark Pro | filmstrip | banner | Dark surfaces, Space Grotesk headings, teal primary |
+- Layout_Id is one of `stack`, `editorial`, `menu`, `poster`, `filmstrip` (`ThemeLayout` in `themes.ts` also still types `grid` and `list`, which no canonical theme uses). Header style is `centered`, `banner` or `split`. This supersedes the old rule that Layout is `grid` or `list` and the old Grid and List sentences.
+- The landing page Landing_Stack (`src/landing/stack/`, 7 flippable Cards, 1-bit look) follows `retro-style.md`, not these themes.
+- The DevelopImage cross-fade is 800 ms and animates opacity only. This supersedes the old 900 ms Develop_Effect exception. The 300 ms limit in Motion applies to everything else.
 - Every theme has its own primary colour. Content (text, products, prices, controls) is identical across themes. Only style differs.
 ## CSS variable contract
 - `src/storefront/theme/themes.ts` is the only file with literal style values for the customer page. Components use `var(--ps-...)` only.

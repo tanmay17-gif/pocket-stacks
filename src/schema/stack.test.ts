@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ZodError } from 'zod'
-import { loadStack, StackSchema } from './stack'
+import { loadStack, StackSchema, StorefrontSchema } from './stack'
 
 const card = (i: number, components: unknown[] = []) => ({
   id: `c${i}`,
@@ -93,5 +93,32 @@ describe('StackSchema', () => {
 
   it('loadStack throws ZodError when schemaVersion is missing', () => {
     expect(() => loadStack({ name: 'x' })).toThrow(ZodError)
+  })
+})
+
+describe('Storefront coverImageId', () => {
+  const sf = (coverImageId?: unknown) => ({
+    shopName: 'S',
+    themeId: 'warm-bakery',
+    currency: 'INR',
+    whatsapp: '',
+    products: [],
+    ...(coverImageId === undefined ? {} : { coverImageId }),
+  })
+  const id = 'abcdefghijklmnopqrstuv'
+
+  /** **Validates: Requirements 3.1, 3.2, 8.9** */
+  it('accepts a valid id and an absent id', () => {
+    expect(StorefrontSchema.parse(sf(id)).coverImageId).toBe(id)
+    expect(StorefrontSchema.parse(sf()).coverImageId).toBeUndefined()
+  })
+
+  it.each([
+    'https://example.com/a.png',
+    'data:image/png;base64,AAAA',
+    'short',
+    'a'.repeat(65),
+  ])('rejects %s', (bad) => {
+    expect(() => StorefrontSchema.parse(sf(bad))).toThrow(ZodError)
   })
 })

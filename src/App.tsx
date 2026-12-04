@@ -29,6 +29,7 @@ import { EditSheet } from './ui/EditSheet'
 import { CopyLinkScreen, PRIVATE_COPY_MESSAGE } from './ui/CopyLinkScreen'
 import { FamilyLine } from './ui/FamilyLine'
 import { HomeDashboard } from './ui/HomeDashboard'
+import { HomeDeck } from './ui/HomeDeck'
 import { OfflineBadge } from './ui/OfflineBadge'
 import { OrderFormViewer } from './ui/OrderFormViewer'
 import { OrderImportSheet } from './ui/OrderImportSheet'
@@ -265,15 +266,7 @@ export function HomeScreen({
           Tap an app to use it. Describe a new one in the box below.
         </p>
         <HomeDashboard />
-        <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
-          {stacks.map((s) => (
-            <li key={s.id}>
-              <button type="button" className="retro-btn" style={{ width: '100%', minHeight: 44, textAlign: 'left' }} onClick={() => onOpen(s.id)}>
-                {s.name}
-              </button>
-            </li>
-          ))}
-        </ul>
+        <HomeDeck stacks={stacks} onOpen={onOpen} />
         <div style={{ ...bar, marginTop: 12, marginBottom: 0 }}>
           <ToolButton label="BACK UP" onClick={() => void backUp()} />
           <ToolButton label="RESTORE" onClick={() => fileRef.current?.click()} />

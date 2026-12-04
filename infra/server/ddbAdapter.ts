@@ -301,6 +301,64 @@ export class DdbAdapter implements OrderStoreAdapter {
     } while (startKey)
   }
 
+  /**
+   * One TransactWriteItems with two conditional counter updates (device, then total). A failed
+   * condition cancels both, so a refused publish takes no slot.
+   */
+  async reserveLiveShop(
+    deviceHash: string,
+    deviceMax: number,
+    totalMax: number,
+  ): Promise<'ok' | 'device_full' | 'total_full'> {
+    const take = (pk: string, max: number) => ({
+      Update: {
+        TableName: this.table,
+        Key: { pk, sk: 'COUNT' },
+        UpdateExpression: 'ADD #n :one',
+        ConditionExpression: 'attribute_not_exists(#n) OR #n < :max',
+        ExpressionAttributeNames: { '#n': 'n' },
+        ExpressionAttributeValues: { ':one': 1, ':max': max },
+      },
+    })
+    try {
+      await this.doc.send(
+        new TransactWriteCommand({
+          TransactItems: [take(`LIVE#DEVICE#${deviceHash}`, deviceMax), take('LIVE#TOTAL', totalMax)],
+        }),
+      )
+      return 'ok'
+    } catch (e) {
+      if (errorName(e) === 'TransactionCanceledException') {
+        const reasons = (e as { CancellationReasons?: { Code?: string }[] }).CancellationReasons
+        if (reasons?.[0]?.Code === 'ConditionalCheckFailed') return 'device_full'
+        if (reasons?.[1]?.Code === 'ConditionalCheckFailed') return 'total_full'
+      }
+      throw e
+    }
+  }
+  /** Decrements both counters together, only while both are above zero. */
+  async releaseLiveShop(deviceHash: string): Promise<void> {
+    const give = (pk: string) => ({
+      Update: {
+        TableName: this.table,
+        Key: { pk, sk: 'COUNT' },
+        UpdateExpression: 'ADD #n :minus',
+        ConditionExpression: '#n > :zero',
+        ExpressionAttributeNames: { '#n': 'n' },
+        ExpressionAttributeValues: { ':minus': -1, ':zero': 0 },
+      },
+    })
+    try {
+      await this.doc.send(
+        new TransactWriteCommand({
+          TransactItems: [give(`LIVE#DEVICE#${deviceHash}`), give('LIVE#TOTAL')],
+        }),
+      )
+    } catch (e) {
+      if (errorName(e) === 'TransactionCanceledException') return
+      throw e
+    }
+  }
   async incrementCounter(key: string, windowKey: string, ttl: number): Promise<number> {
     return this.increment(`RATE#${key}`, `WINDOW#${windowKey}`, ttl)
   }

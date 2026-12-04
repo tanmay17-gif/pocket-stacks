@@ -105,6 +105,25 @@ export class MemoryAdapter implements OrderStoreAdapter {
     for (const k of [...this.images.keys()]) if (k.startsWith(`${slug}#`)) this.images.delete(k)
   }
 
+  private liveByDevice = new Map<string, number>()
+  private liveTotal = 0
+  async reserveLiveShop(
+    deviceHash: string,
+    deviceMax: number,
+    totalMax: number,
+  ): Promise<'ok' | 'device_full' | 'total_full'> {
+    const n = this.liveByDevice.get(deviceHash) ?? 0
+    if (n >= deviceMax) return 'device_full'
+    if (this.liveTotal >= totalMax) return 'total_full'
+    this.liveByDevice.set(deviceHash, n + 1)
+    this.liveTotal += 1
+    return 'ok'
+  }
+  async releaseLiveShop(deviceHash: string): Promise<void> {
+    const n = this.liveByDevice.get(deviceHash) ?? 0
+    if (n > 0) this.liveByDevice.set(deviceHash, n - 1)
+    if (this.liveTotal > 0) this.liveTotal -= 1
+  }
   async incrementCounter(key: string, windowKey: string, ttl: number): Promise<number> {
     const k = `${key}#${windowKey}`
     const entry = this.counters.get(k) ?? { count: 0, ttl }

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { PocketStacksDB, StackVersionRow } from '../data/db'
 import { getVersionsForStack } from '../data/repositories/stackVersionsRepo'
 import { getStack } from '../data/repositories/stacksRepo'
+import { DrawnPattern } from '../art/DrawnPattern.tsx'
 import { getImage } from '../photos/imageStore'
 import type { Stack } from '../schema/stack'
 import {
@@ -22,15 +23,18 @@ const previewCss = `
 @media (prefers-reduced-motion: reduce) { .rewind-preview { transition: none; } }
 `
 
-/** Product picture; falls back to the emoji when the Image_Row is missing (REQ-15.10). */
+/** Product or cover picture; falls back to a Drawn_Pattern when the Image_Row is missing (REQ-15.10). */
 function ProductThumb({
   db,
   imageId,
-  emoji,
+  seed,
+  size = 32,
 }: {
   db: PocketStacksDB
   imageId: string | undefined
-  emoji: string | undefined
+  /** Text the fallback pattern is drawn from: the product name or shop name. */
+  seed: string
+  size?: number
 }) {
   const [url, setUrl] = useState<string | null>(null)
   useEffect(() => {
@@ -51,11 +55,11 @@ function ProductThumb({
     }
   }, [db, imageId])
   if (url) {
-    return <img src={url} alt="" width={32} height={32} style={{ objectFit: 'cover' }} />
+    return <img src={url} alt="" width={size} height={size} style={{ objectFit: 'cover' }} />
   }
   return (
-    <span aria-hidden="true" style={{ width: 32, textAlign: 'center' }}>
-      {emoji ?? '🛍️'}
+    <span aria-hidden="true" data-fallback="drawn-pattern" style={{ display: 'inline-block', width: size, height: size, flex: 'none' }}>
+      <DrawnPattern seed={seed} />
     </span>
   )
 }
@@ -70,6 +74,17 @@ export function RewindPreview({ stack, db }: { stack: Stack; db: PocketStacksDB 
       style={{ border: '2px solid #000', padding: 8, marginTop: 8 }}
     >
       <style>{previewCss}</style>
+      {stack.storefront && (
+        <div data-rewind-cover="" style={{ marginBottom: 4 }}>
+          <ProductThumb
+            key={stack.storefront.coverImageId ?? 'none'}
+            db={db}
+            imageId={stack.storefront.coverImageId}
+            seed={stack.storefront.shopName}
+            size={64}
+          />
+        </div>
+      )}
       <p className="font-pixel" style={{ margin: '0 0 4px' }}>
         {stack.name}
       </p>
@@ -82,7 +97,7 @@ export function RewindPreview({ stack, db }: { stack: Stack; db: PocketStacksDB 
         <ul style={{ listStyle: 'none', margin: '8px 0 0', padding: 0, fontSize: 16 }}>
           {products.map((p) => (
             <li key={p.id} style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-              <ProductThumb key={p.imageId ?? 'none'} db={db} imageId={p.imageId} emoji={p.emoji} />
+              <ProductThumb key={p.imageId ?? 'none'} db={db} imageId={p.imageId} seed={p.name} />
               <span>{p.name}</span>
             </li>
           ))}

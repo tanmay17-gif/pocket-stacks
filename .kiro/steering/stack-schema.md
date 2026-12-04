@@ -15,12 +15,14 @@ A stack is a JSON description of an app. A fixed engine draws it. The AI writes 
 - `settings`: optional shop details (name, currency, WhatsApp number, bill note).
 - `storefront` (optional): shop details, `themeId` (non-empty string, at most 100 characters), up to 50 products and optional `copyPermission` (boolean). Absent means false. Only an owner switch at publish turns it on.
 - Product `imageId` (optional): 22 to 64 characters from `A-Z a-z 0-9 _ -`, generated from at least 16 Web Crypto bytes. It links to a row in the `images` table. URLs and `data:` strings are rejected. The photo itself is never in the stack JSON.
+- Storefront `coverImageId` (optional): same pattern and rules as a product `imageId` (22 to 64 characters from `A-Z a-z 0-9 _ -`), linking the shop cover photo to a row in the `images` table. URLs and `data:` strings are rejected.
+- `IMAGE_KEYS` (`src/photos/stripPhotos.ts`) is `['imageId', 'coverImageId']`, the single list of keys that hold an Image_Id. Stripping for AI requests, share links, order-form links and forks reads this list, so none of them carry either key. A new Image_Id key must be added there.
 ## Storefront themes
 - Canonical theme ids: `classic`, `modern`, `cafe`, `street`, `dark`.
 - Legacy ids: `default` maps to `modern`, `warm` to `cafe`, `dark` to `dark`. Any unknown string resolves to the fallback `modern`.
 - The schema keeps `themeId` a free string so old stacks and published storefronts stay valid. Resolution happens in `src/storefront/theme/themes.ts`.
 - The AI may only return canonical ids. Other values are replaced before validation. The AI keeps existing `imageId` values for unchanged products and any `imageId` it invents is dropped.
-- Share links, order-form links and forks never include `imageId`.
+- Share links, order-form links and forks never include `imageId` or `coverImageId`. The AI never receives or sets `coverImageId`; an edit keeps the stack's existing cover.
 
 ## Field types
 `text`, `number`, `money`, `date`, `dropdown` (with `options`), `checkbox`, `photo`, `formula` (with `expr`).
@@ -48,7 +50,7 @@ A stack is a JSON description of an app. A fixed engine draws it. The AI writes 
 ## Migrations
 - Bump `schemaVersion` when the shape changes and add a migration in `src/schema/migrations.ts`.
 - Older stacks are migrated forward on load.
-- Current `schemaVersion` is 4 (`CURRENT_SCHEMA_VERSION`). Version 3 rewrites a legacy `storefront.themeId` to its canonical id and changes nothing else. Version 4 allows the `forkedFrom` chain and `storefront.copyPermission` and only stamps the version.
+- Current `schemaVersion` is 5 (`CURRENT_SCHEMA_VERSION`). Version 3 rewrites a legacy `storefront.themeId` to its canonical id and changes nothing else. Version 4 allows the `forkedFrom` chain and `storefront.copyPermission` and only stamps the version. Version 5 allows the optional `storefront.coverImageId` and is a stamp-only migration from 4: it changes nothing else.
 
 ## Rewind
 - Restoring a version makes the stored stack deeply equal to that version's snapshot, in one transaction.

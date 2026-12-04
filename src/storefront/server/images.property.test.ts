@@ -166,7 +166,7 @@ describe('Feature: landing-themes-photos, Property 19: magic-byte, content-type 
 // ── Property 20 ──────────────────────────────────────────────────────────────
 describe('Feature: landing-themes-photos, Property 20: 50-photo-per-shop cap is exact', () => {
   // **Validates: Requirements 12.11**
-  it('accepts exactly 50 distinct photos, rejects the 51st, and still allows replace and delete', async () => {
+  it('accepts exactly 51 distinct photos, rejects the 52nd, and still allows replace and delete', async () => {
     const photo = jpeg(Uint8Array.of(1, 2, 3))
     await fc.assert(
       fc.asyncProperty(

@@ -37,7 +37,7 @@ export interface HttpApiEvent {
   requestContext?: { http?: { method?: string; sourceIp?: string; path?: string } }
 }
 
-const DEFAULT_AI_DAILY_CAP = 1000
+const DEFAULT_AI_DAILY_CAP = 300
 /** The AI edit request carries the whole stack, so its limit is larger than the storefront limits. */
 const AI_BODY_LIMIT = 200 * 1024
 const DAY_SECONDS = 24 * 60 * 60
@@ -304,7 +304,7 @@ export function createHandler(deps: HandlerDeps) {
       let result: { status: number; body: unknown }
       switch (routed.route) {
         case 'POST /storefronts':
-          result = await service.publish(body, ip)
+          result = await service.publish(body, ip, getHeader(event, 'x-device-token'))
           break
         case 'PUT /storefronts/:slug':
           result = await service.update(a!, token, body)
@@ -375,7 +375,10 @@ export async function handler(event: HttpApiEvent): Promise<LambdaResult> {
     const origin = process.env.ALLOWED_ORIGIN
     cached = createHandler({
       images: { adapter },
-      service: createStorefrontService(adapter, origin ? { publicBaseUrl: `${origin}/` } : {}),
+      service: createStorefrontService(adapter, {
+        ...(origin ? { publicBaseUrl: `${origin}/` } : {}),
+        ...(Number(process.env.MAX_LIVE_SHOPS) > 0 ? { maxLiveShops: Number(process.env.MAX_LIVE_SHOPS) } : {}),
+      }),
       aiQuota: adapter,
       ai: (e) => aiHandler(e),
       env: process.env,

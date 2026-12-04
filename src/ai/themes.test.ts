@@ -115,6 +115,24 @@ describe('imageId handling', () => {
     expect(byId).toEqual({ tea: PHOTO, cake: undefined, new: undefined })
     expect(JSON.stringify(out)).not.toContain(INVENTED)
   })
+  it('keeps the existing cover and removes an invented one (REQ-4.15)', () => {
+    const base = stackWith('modern')
+    const stack = { ...base, storefront: { ...base.storefront!, coverImageId: PHOTO } } as Stack
+    const next = { ...stack.storefront!, coverImageId: INVENTED }
+    const [out] = sanitizePatches([setSf(next, stack.storefront)], { message: 'x', stack })
+    if (out!.type !== 'setStorefront') throw new Error('shape')
+    expect(out.storefront!.coverImageId).toBe(PHOTO)
+    const { coverImageId: _c, ...without } = stack.storefront!
+    const [out2] = sanitizePatches([setSf(without as Stack['storefront'], stack.storefront)], { message: 'x', stack })
+    if (out2!.type !== 'setStorefront') throw new Error('shape')
+    expect(out2.storefront!.coverImageId).toBe(PHOTO)
+  })
+  it('drops an invented cover from a created stack and from the request payload', () => {
+    const made = stackWith('cafe')
+    made.storefront!.coverImageId = INVENTED
+    expect(sanitizeCreatedStack(made, 'x').storefront!.coverImageId).toBeUndefined()
+    expect(JSON.stringify(stripImageIds(made))).not.toContain('coverImageId')
+  })
   it('restores the photo when the AI left imageId out', () => {
     const stack = stackWith('modern')
     const next = { ...stack.storefront!, products: [product('tea')] }

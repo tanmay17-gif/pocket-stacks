@@ -129,6 +129,18 @@ function inlineExpanded(v: z.ZodType): string {
   }
 }
 
+/**
+ * The Storefront shape without the cover photo key. The AI never sees `coverImageId` and it is not an
+ * editable field in the prompt (Requirements 4.13, 4.15).
+ */
+function storefrontText(): string {
+  const shape = (StorefrontSchema as unknown as { shape: Record<string, z.ZodType> }).shape
+  const props = Object.entries(shape)
+    .filter(([k]) => k !== 'coverImageId')
+    .map(([k, v]) => `${k}${isOptional(v) ? '?' : ''}: ${inline(unwrapOptional(v))}`)
+  return `{ ${props.join(', ')} }`
+}
+
 /** The Product shape without imageId. The AI never sees that key, even though the schema has it. */
 function productText(): string {
   const shape = (ProductSchema as unknown as { shape: Record<string, z.ZodType> }).shape
@@ -401,7 +413,7 @@ export function stackFormatText(): string {
     `Card = ${inlineExpanded(CardSchema)}`,
     `Question = ${inlineExpanded(QuestionSchema)}`,
     `Settings = ${inlineExpanded(SettingsSchema)}`,
-    `Storefront = ${inlineExpanded(StorefrontSchema)}`,
+    `Storefront = ${storefrontText()}`,
     `Product = ${productText()}`,
     '',
     THEMES_TEXT,

@@ -51,6 +51,18 @@ describe('PublishSheet photo summary', () => {
   })
 })
 
+describe('PublishSheet cover in the summary', () => {
+  it('counts the cover and a shared Image_Id once', () => {
+    const own = buildPublishSummary({ ...storefront, coverImageId: 'C'.repeat(22) } as Storefront)
+    const ownHtml = renderToStaticMarkup(
+      createElement(PhotoSummary, { db: freshDb(), photos: own.photosInUsePreview, notice: own.photoNotice }),
+    )
+    expect(ownHtml).toContain('3 photos will become public')
+    const shared = buildPublishSummary({ ...storefront, coverImageId: A } as Storefront)
+    expect(shared.photosInUsePreview).toHaveLength(2)
+  })
+})
+
 describe('PublishSheet photo failure', () => {
   it('shows the failed count with a Try again button', () => {
     const html = renderToStaticMarkup(createElement(PhotoFailure, { count: 2, busy: false, onRetry: () => {} }))

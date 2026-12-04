@@ -8,7 +8,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import * as fc from 'fast-check'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Product, Storefront } from '../../schema/stack'
-import { CANONICAL_THEME_IDS, THEME_REGISTRY, resolveTheme } from '../theme/themes'
+import { CANONICAL_THEME_IDS, THEME_REGISTRY, resolveTheme, type ThemeLayout } from '../theme/themes'
 import {
   createOrder,
   fetchOrder,
@@ -18,6 +18,7 @@ import {
 } from '../api/storefrontClient'
 import { readCustomerParams } from './CustomerPage'
 import { ProductCard, ProductMedia, type PhotoSource } from './ProductCard'
+import { ShopHero } from './ShopHero'
 import { StorefrontView } from './StorefrontView'
 import { ThemedRoot } from './ThemedRoot'
 import { TrackingPage } from './TrackingPage'
@@ -34,6 +35,12 @@ const noop = () => {}
 const decode = (s: string) =>
   s.replace(/&quot;/g, '"').replace(/&#x27;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&')
 const textOf = (html: string) => decode(html.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim())
+/** Removes the stack chrome (the .ps-stackbar block with its buttons, edge taps and live region). Content stays. */
+const withoutStackChrome = (html: string) =>
+  html
+    .replace(/<div class="ps-stackbar">[\s\S]*?<\/p><\/div>/g, '')
+    // The stack hides cards other than the top one; the elements stay in the DOM in the same order.
+    .replace(/(<section class="ps-category"[^>]*?) hidden=""/g, '$1')
 const withoutLayoutAttrs = (html: string) => html.replace(/ data-(layout|header)="[^"]*"/g, '')
 
 function renderPage(storefront: Storefront, photo: PhotoSource = { kind: 'api', slug: 'my-shop' }): string {
@@ -106,7 +113,7 @@ describe('Property 5: Theme content invariance', () => {
   it('shows the same text, products, prices and controls under all five themes', () => {
     fc.assert(
       fc.property(storefrontArb, (sf) => {
-        const renders = CANONICAL_THEME_IDS.map((id) => renderPage({ ...sf, themeId: id }))
+        const renders = CANONICAL_THEME_IDS.map((id) => withoutStackChrome(renderPage({ ...sf, themeId: id })))
         const [first, ...rest] = renders
         const controls = (h: string) => h.match(/<button\b[^>]*>/g) ?? []
         const prices = (h: string) => h.match(/class="ps-card__price">[^<]*</g) ?? []
@@ -135,7 +142,7 @@ describe('Property 25: Photo-absence fallback is universal', () => {
     { kind: 'api', slug: 'my-shop' }, // no API base URL is configured in tests, so no address exists
     { kind: 'local', resolve: () => undefined },
   ]
-  it('shows the emoji or a neutral placeholder and no error when no photo can be shown', () => {
+  it('renders a DrawnPattern with data-pattern and no error when no photo can be shown', () => {
     fc.assert(
       fc.property(
         productArb('p'),
@@ -154,8 +161,9 @@ describe('Property 25: Photo-absence fallback is universal', () => {
             })),
           )
           expect(html).not.toContain('<img')
-          if (p.emoji) expect(html).toContain(`class="ps-card__emoji">${p.emoji}<`)
-          else expect(html).toContain('ps-card__placeholder')
+          expect(html).toMatch(/data-pattern="[^"]+"/)
+          expect(html).not.toContain('ps-card__emoji')
+          expect(html).not.toContain('ps-card__placeholder')
           expect(html).not.toMatch(/role="alert"|ps-error|ps-message--error/)
         },
       ),
@@ -173,6 +181,79 @@ describe('Property 25: Photo-absence fallback is universal', () => {
       }),
       { numRuns: NUM_RUNS },
     )
+  })
+})
+
+// ---------------------------------------------------------------------------
+// Hero: no emoji, cover alt, fallback order
+// ---------------------------------------------------------------------------
+describe('ShopHero fallbacks', () => {
+  // Validates: Requirements 3.5, 3.6, 3.7, 3.8, 3.11, 3.12, 8.9
+  const heroHtml = (sf: Storefront, photo: PhotoSource) =>
+    renderToStaticMarkup(createElement(ShopHero, { storefront: sf, photo, embedded: false, onOrder: noop }))
+  const withPhotos = (sf: Storefront): Storefront =>
+    ({ ...sf, products: sf.products.map((p) => ({ ...p, imageId: 'AAAAAAAAAAAAAAAAAAAAAA', available: true })) }) as Storefront
+  const local = (cover: boolean): PhotoSource => ({
+    kind: 'local',
+    resolve: (p) => `data:image/webp;base64,${p.id}`,
+    resolveCover: cover ? () => 'data:image/webp;base64,COVER' : undefined,
+  })
+
+  it('never shows an emoji in the hero', () => {
+    fc.assert(
+      fc.property(storefrontArb, fc.boolean(), (sf, cover) => {
+        const html = heroHtml({ ...sf, coverImageId: cover ? 'AAAAAAAAAAAAAAAAAAAAAA' : undefined } as Storefront, local(cover))
+        expect(html).not.toContain('emoji')
+        expect(html).not.toMatch(/\p{Extended_Pictographic}/u)
+      }),
+      { numRuns: NUM_RUNS },
+    )
+  })
+
+  it('uses the shop name as the cover alt text', () => {
+    const sf = { ...withPhotos(FIXED), coverImageId: 'AAAAAAAAAAAAAAAAAAAAAA' } as Storefront
+    const html = heroHtml(sf, local(true))
+    expect(html).toContain('src="data:image/webp;base64,COVER"')
+    expect(html).toContain('alt="Corner Shop"')
+  })
+
+  it('falls back from cover to product photos to a Drawn_Pattern', () => {
+    const sf = withPhotos(FIXED)
+    const withCover = heroHtml({ ...sf, coverImageId: 'AAAAAAAAAAAAAAAAAAAAAA' } as Storefront, local(true))
+    expect(withCover).toContain('base64,COVER')
+    expect(withCover).not.toContain('base64,p1')
+    const noCover = heroHtml(sf, local(false))
+    expect(noCover).toContain('base64,p1')
+    expect(noCover).not.toContain('base64,COVER')
+    const none = heroHtml(FIXED, { kind: 'local', resolve: () => undefined })
+    expect(none).not.toContain('<img')
+    expect(none).toMatch(/data-scene="[^"]+"/)
+    expect(none).toContain('data-art="scene"')
+  })
+  it('keeps exactly one h1 and the Order now button in every hero composition', () => {
+    const sf = withPhotos(FIXED)
+    const none = { kind: 'local', resolve: () => undefined } as PhotoSource
+    for (const html of [
+      heroHtml({ ...sf, coverImageId: 'AAAAAAAAAAAAAAAAAAAAAA' } as Storefront, local(true)),
+      heroHtml(sf, local(false)),
+      heroHtml(FIXED, none),
+    ]) {
+      expect(html.match(/<h1[ >]/g)).toHaveLength(1)
+      expect(html).toContain('Order now')
+      expect(html).toContain('Corner Shop')
+    }
+  })
+  it('puts the shop name on the signboard as heading text when there are no photos', () => {
+    const html = heroHtml(FIXED, { kind: 'local', resolve: () => undefined })
+    expect(html).toMatch(/<div class="ps-hero__sign"><h1>Corner Shop<\/h1><\/div>/)
+    expect(html).not.toContain('<img')
+  })
+  it('uses a heading that is not an h1 in embedded previews', () => {
+    const html = renderToStaticMarkup(
+      createElement(ShopHero, { storefront: FIXED, photo: { kind: 'local', resolve: () => undefined }, embedded: true, onOrder: noop }),
+    )
+    expect(html).not.toContain('<h1')
+    expect(html).toContain('<h3 class="ps-title">Corner Shop</h3>')
   })
 })
 
@@ -409,15 +490,15 @@ describe('layout (REQ-4.13, 4.14, 4.15)', () => {
     '%s: a list theme shows one product per row with the media beside the text',
     (id) => {
       const html = renderPage({ ...FIXED, themeId: id })
-      expect(html).toContain('data-layout="list"')
+      expect(html).toContain(`data-layout="${THEME_REGISTRY[id].layout}"`)
       expect(css).toMatch(/\.ps-root\[data-layout='list'\] \.ps-grid\s*\{[^}]*grid-template-columns:\s*1fr\s*;/)
       expect(css).toMatch(/\.ps-root\[data-layout='list'\] \.ps-card\s*\{[^}]*flex-direction:\s*row/)
     },
   )
-  it('the registry has both layouts', () => {
-    const layouts = new Set(CANONICAL_THEME_IDS.map((id) => THEME_REGISTRY[id].layout))
-    expect(layouts).toEqual(new Set(['grid', 'list']))
-    expect(renderPage({ ...FIXED, themeId: 'classic' })).toContain('data-layout="grid"')
+  it.each(CANONICAL_THEME_IDS)('%s: layout is a known ThemeLayout and the page renders it as data-layout', (id) => {
+    const allowed: ThemeLayout[] = ['grid', 'list', 'stack', 'editorial', 'menu', 'poster', 'filmstrip']
+    expect(allowed).toContain(THEME_REGISTRY[id].layout)
+    expect(renderPage({ ...FIXED, themeId: id })).toContain(`data-layout="${THEME_REGISTRY[id].layout}"`)
   })
 })
 

@@ -64,9 +64,18 @@ function demoFor(storefront: Storefront, themeId: string): string {
   )
 }
 
-/** Visible text only: tags, style blocks and attribute values are dropped. */
+/**
+ * Layout_Id stack chrome (.ps-stackbar: buttons, edge taps, live region) is excluded from content
+ * comparisons, as in customerPage.property.test.ts. All real content stays.
+ */
+const withoutStackChrome = (html: string) =>
+  html
+    .replace(/<div class="ps-stackbar">[\s\S]*?<\/p><\/div>/g, '')
+    .replace(/(<section class="ps-category"[^>]*?) hidden=""/g, '$1')
+
+/** Visible text only: stack chrome, tags, style blocks and attribute values are dropped. */
 function visibleText(html: string): string {
-  return html
+  return withoutStackChrome(html)
     .replace(/<style[\s\S]*?<\/style>/g, ' ')
     .replace(/<[^>]*>/g, ' ')
     .replace(/\s+/g, ' ')

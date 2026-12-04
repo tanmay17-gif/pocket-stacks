@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// Unit and render tests for the modern Landing_Page (landing-alerts-remix task 7.4).
+// Unit and render tests for the Landing_Page, now the Landing_Stack of Cards (living-stack task 2.6).
 import 'fake-indexeddb/auto'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
@@ -19,14 +19,13 @@ import {
   EXAMPLE_CHIPS,
   LANDING_AI_FAILED_MESSAGE,
   LANDING_OFFLINE_MESSAGE,
-  SECTION_IDS,
   SKIP_LINK_TEXT,
 } from './content'
-import { Hero } from './Hero'
 import { LandingPage } from './LandingPage'
-import { PhoneMockup } from './PhoneMockup'
-import { LOOP_PAUSE_MS, MOCKUP_ARIA_LABEL, MOCKUP_WORDS, nextStepIndex, STORY_STEPS } from './phoneMockupStory'
-import ThemeShowcase from './ThemeShowcase'
+import { CARD_COPY } from '../stack/cardCopy'
+import { BuildBoxCard } from '../stack/cards/BuildBoxCard'
+import { SayDemoCard } from '../stack/cards/SayDemoCard'
+import ThemeDemoCard from '../stack/cards/ThemeDemoCard'
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
@@ -89,20 +88,17 @@ function setValue(el: HTMLTextAreaElement, value: string) {
 const button = (c: ParentNode, text: string) =>
   Array.from(c.querySelectorAll('button')).find((b) => b.textContent?.includes(text)) as HTMLButtonElement | undefined
 
-describe('structure (REQ-1.2, 1.8, 1.9)', () => {
-  it('lists the sections in the required order', () => {
+const CARD_KEYS = ['buildBox', 'sayDemo', 'themeDemo', 'gallery', 'story', 'privacy', 'credits'] as const
+const mountPage = () =>
+  mount(createElement(LandingPage, { db: freshDb(), onCreated: noop, onOpenStack: noop, onOpenMyApps: noop, online: true, speech: null }))
+
+describe('structure (REQ-1.2, 1.8, 1.9, 2.13)', () => {
+  it('lists the skip link, then the Cards in the required order, then the bar', () => {
     const html = pageHtml()
     const marks = [
-      'class="lp-skip"',
-      '<header',
-      'id="lp-hero-title"',
-      `id="${SECTION_IDS.themes}"`,
-      `id="${SECTION_IDS.examples}"`,
-      `id="${SECTION_IDS.how}"`,
-      `id="${SECTION_IDS.why}"`,
-      `id="${SECTION_IDS.story}"`,
-      `id="${SECTION_IDS.privacy}"`,
-      '<footer',
+      'class="ls-skip"',
+      ...CARD_KEYS.map((k) => `data-card="${k}"`),
+      'class="ls-bar"',
     ]
     const at = marks.map((m) => html.indexOf(m))
     expect(at.every((i) => i >= 0)).toBe(true)
@@ -110,60 +106,97 @@ describe('structure (REQ-1.2, 1.8, 1.9)', () => {
   })
 
   it('has exactly one h1', async () => {
-    const el = await mount(createElement(LandingPage, { db: freshDb(), onCreated: noop, onOpenStack: noop, onOpenMyApps: noop, online: true, speech: null }))
+    const el = await mountPage()
     expect(el.querySelectorAll('h1')).toHaveLength(1)
   })
 
-  it('gives every section a landmark with an h2 (the hero has the h1)', async () => {
-    const el = await mount(createElement(LandingPage, { db: freshDb(), onCreated: noop, onOpenStack: noop, onOpenMyApps: noop, online: true, speech: null }))
-    const sections = Array.from(el.querySelectorAll('.lp > section'))
-    expect(sections).toHaveLength(7)
-    for (const s of sections) {
-      const labelId = s.getAttribute('aria-labelledby')
-      expect(labelId).toBeTruthy()
-      const heading = s.querySelector(`#${labelId}`)
-      expect(heading).not.toBeNull()
-      expect(['H1', 'H2']).toContain(heading!.tagName)
-    }
-    expect(sections.filter((s) => s.querySelector('h2'))).toHaveLength(6)
-    expect(el.querySelector('header')).not.toBeNull()
-    expect(el.querySelector('footer')).not.toBeNull()
-    expect(el.querySelector('nav[aria-label]')).not.toBeNull()
+  it('gives every Card a labelled group landmark with a heading, and only the Top_Card is reachable', async () => {
+    const el = await mountPage()
+    const cards = Array.from(el.querySelectorAll('.ls-card'))
+    expect(cards).toHaveLength(CARD_KEYS.length)
+    cards.forEach((c, i) => {
+      expect(c.getAttribute('role')).toBe('group')
+      expect(c.getAttribute('aria-roledescription')).toBe('card')
+      expect(c.getAttribute('aria-label')).toBeTruthy()
+      expect(c.getAttribute('data-card')).toBe(CARD_KEYS[i])
+      expect(c.querySelector('h1, h2')).not.toBeNull()
+      expect(c.hasAttribute('inert')).toBe(i !== 0)
+      expect(c.getAttribute('data-pos')).toBe(i === 0 ? 'top' : 'after')
+    })
+    expect(cards[0].querySelector('h1')).not.toBeNull()
+    expect(cards.slice(1).filter((c) => c.querySelector('h2'))).toHaveLength(CARD_KEYS.length - 1)
+    expect(el.querySelector('.ls-bar')).not.toBeNull()
+    expect(el.querySelector('[role="status"][aria-live="polite"]')).not.toBeNull()
+  })
+
+  it('draws the headings from Card_Copy', async () => {
+    const el = await mountPage()
+    const labels = Array.from(el.querySelectorAll('.ls-card')).map((c) => c.getAttribute('aria-label'))
+    expect(labels).toEqual(CARD_KEYS.map((k) => CARD_COPY[k].heading))
   })
 })
 
-describe('skip link and Header (REQ-1.8, 1.5)', () => {
+describe('skip link, Flip bar and Open my apps (REQ-1.8, 1.5)', () => {
   it('the skip link is the first focusable element and moves focus to the Build_Box', async () => {
-    const el = await mount(createElement(LandingPage, { db: freshDb(), onCreated: noop, onOpenStack: noop, onOpenMyApps: noop, online: true, speech: null }))
+    const el = await mountPage()
     const first = el.querySelector<HTMLElement>('a[href], button:not([disabled]), textarea, input, [tabindex]:not([tabindex="-1"])')
     expect(first?.textContent).toBe(SKIP_LINK_TEXT)
     await act(async () => first!.click())
     expect(document.activeElement?.id).toBe(BUILD_BOX_ID)
   })
 
-  it('the Header links move focus to the section heading', async () => {
-    const el = await mount(createElement(LandingPage, { db: freshDb(), onCreated: noop, onOpenStack: noop, onOpenMyApps: noop, online: true, speech: null }))
-    const nav = el.querySelector('header nav')!
-    for (const [text, id] of [['How it works', SECTION_IDS.how], ['Examples', SECTION_IDS.examples]] as const) {
-      const link = Array.from(nav.querySelectorAll('a')).find((a) => a.textContent === text)!
-      await act(async () => link.click())
-      expect(document.activeElement?.id).toBe(id)
-    }
+  it('Next and Previous move the Top_Card, move focus to its heading and announce the position', async () => {
+    const el = await mountPage()
+    const bar = el.querySelector('.ls-bar')!
+    const curl = (label: string) => bar.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)!
+    await act(async () => curl('Next card').click())
+    const top = el.querySelector('.ls-card[data-pos="top"]')!
+    expect(top.getAttribute('data-card')).toBe('sayDemo')
+    expect(top.hasAttribute('inert')).toBe(false)
+    expect(el.querySelector('.ls-card[data-card="buildBox"]')!.hasAttribute('inert')).toBe(true)
+    expect(document.activeElement).toBe(top.querySelector('[data-card-heading], h1, h2'))
+    expect(el.querySelector('[role="status"][aria-live="polite"]')!.textContent).toMatch(/2/)
+    await act(async () => curl('Previous card').click())
+    expect(el.querySelector('.ls-card[data-pos="top"]')!.getAttribute('data-card')).toBe('buildBox')
   })
 
-  it('"Open my apps" calls its handler', async () => {
+  it('ArrowRight and ArrowLeft flip, but not while typing in the Build_Box', async () => {
+    const el = await mountPage()
+    const box = el.querySelector<HTMLTextAreaElement>(`#${BUILD_BOX_ID}`)!
+    const topCard = () => el.querySelector('.ls-card[data-pos="top"]')!.getAttribute('data-card')
+    await act(async () => {
+      box.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }))
+    })
+    expect(topCard()).toBe('buildBox')
+    // Nothing focused: the key goes to the body and still flips (document-level listener).
+    await act(async () => {
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }))
+    })
+    expect(topCard()).toBe('sayDemo')
+    await act(async () => {
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true, cancelable: true }))
+    })
+    expect(topCard()).toBe('buildBox')
+  })
+  it('has one small persistent "Open my apps" control outside the Cards and calls its handler', async () => {
     const onOpenMyApps = vi.fn()
     const el = await mount(createElement(LandingPage, { db: freshDb(), onCreated: noop, onOpenStack: noop, onOpenMyApps, online: true, speech: null }))
-    await act(async () => button(el.querySelector('header')!, 'Open my apps')!.click())
+    const buttons = Array.from(el.querySelectorAll('button')).filter((b) => b.textContent === 'Open my apps')
+    expect(buttons).toHaveLength(1)
+    expect(buttons[0].closest('.ls-card')).toBeNull()
+    expect(buttons[0].hasAttribute('inert') || buttons[0].closest('[inert]')).toBeFalsy()
+    await act(async () => buttons[0].click())
     expect(onOpenMyApps).toHaveBeenCalledTimes(1)
+    // The persistent control stays after a Flip.
+    await act(async () => el.querySelector<HTMLButtonElement>('button[aria-label="Next card"]')!.click())
+    expect(Array.from(el.querySelectorAll('button')).filter((b) => b.textContent === 'Open my apps')).toHaveLength(1)
   })
 })
-
 describe('palette contrast (REQ-8.3, 8.4, 8.5)', () => {
-  const css = read('landingPage.css')
-  const block = /\.lp\s*\{([^}]*)\}/.exec(css)![1]
+  const css = read('../stack/landingStack.css')
+  const block = /\.ls\s*\{([^}]*)\}/.exec(css)![1]
   const palette: Record<string, string> = {}
-  for (const m of block.matchAll(/--lp-([a-z-]+):\s*(#[0-9a-fA-F]{6})\s*;/g)) palette[m[1]] = m[2]
+  for (const m of block.matchAll(/--ls-([a-z-]+):\s*(#[0-9a-fA-F]{6})\s*;/g)) palette[m[1]] = m[2]
 
   const channel = (v: number) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)
   const luminance = (hex: string) => {
@@ -175,22 +208,18 @@ describe('palette contrast (REQ-8.3, 8.4, 8.5)', () => {
     return (hi + 0.05) / (lo + 0.05)
   }
 
-  // [foreground, background]
+  // [foreground, background]. The dither colour is the dot pattern under body text.
   const TEXT: [string, string][] = [
-    ['ink', 'bg'], ['ink', 'surface'], ['ink', 'tint'],
-    ['muted', 'bg'], ['muted', 'surface'], ['muted', 'tint'],
-    ['primary', 'bg'], ['primary', 'surface'],
-    ['primary-ink', 'primary'], ['accent-ink', 'accent'],
-    ['bg', 'ink'], ['footer-ink', 'footer-bg'],
+    ['ink', 'paper'], ['ink', 'dither'],
+    ['muted', 'paper'], ['muted', 'dither'],
+    ['paper', 'ink'],
   ]
   const NON_TEXT: [string, string][] = [
-    ['border', 'bg'], ['border', 'surface'], ['border', 'tint'],
-    ['focus', 'bg'], ['focus', 'surface'], ['focus', 'tint'],
-    ['footer-ink', 'footer-bg'], ['accent-ink', 'accent'], ['primary', 'bg'],
+    ['ink', 'paper'], ['ink', 'dither'], ['paper', 'ink'],
   ]
 
   it('reads every palette colour', () => {
-    for (const name of ['bg', 'surface', 'tint', 'ink', 'muted', 'primary', 'primary-ink', 'accent', 'accent-ink', 'border', 'focus', 'footer-bg', 'footer-ink']) {
+    for (const name of ['paper', 'ink', 'muted', 'dither']) {
       expect(palette[name], name).toMatch(/^#[0-9a-f]{6}$/i)
     }
   })
@@ -199,7 +228,7 @@ describe('palette contrast (REQ-8.3, 8.4, 8.5)', () => {
     expect(ratio(palette[fg], palette[bg])).toBeGreaterThanOrEqual(4.5)
   })
 
-  it.each(NON_TEXT)('large text, border, focus or icon %s on %s is at least 3:1', (fg, bg) => {
+  it.each(NON_TEXT)('border, focus ring or icon %s on %s is at least 3:1', (fg, bg) => {
     expect(ratio(palette[fg], palette[bg])).toBeGreaterThanOrEqual(3)
   })
 
@@ -211,28 +240,26 @@ describe('palette contrast (REQ-8.3, 8.4, 8.5)', () => {
 })
 
 describe('Reduced_Motion (REQ-8.2, 4.7)', () => {
-  const css = read('landingPage.css')
-  it('zeroes every duration and stops smooth scrolling under prefers-reduced-motion: reduce', () => {
+  const css = read('../stack/landingStack.css')
+  it('removes every Card, button and gallery transition and animation under prefers-reduced-motion: reduce', () => {
     const rule = css.slice(css.indexOf('@media (prefers-reduced-motion: reduce)'))
-    expect(rule).toMatch(/animation-duration:\s*0s !important/)
-    expect(rule).toMatch(/transition-duration:\s*0s !important/)
-    expect(rule).toMatch(/scroll-behavior:\s*auto/)
-    expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\)\s*\{\s*\.lp-phone__word, \.lp-phone__layer \{ transition: none; \}/)
+    expect(rule).toContain('@media (prefers-reduced-motion: reduce)')
+    expect(rule).toMatch(/\.ls-card[^{]*\{[^}]*transition:\s*none/)
+    expect(rule).toMatch(/\.ls-card[^{]*\{[^}]*animation:\s*none/)
+    expect(rule).toMatch(/\.ls-card\[data-pos='before'\], \.ls-card\[data-pos='after'\] \{ transform: none; \}/)
   })
 
-  it('hover movement applies only when motion is allowed', () => {
-    expect(css).toMatch(/@media \(prefers-reduced-motion: no-preference\)\s*\{[^@]*translateY/)
-  })
-
-  it('animates only transform and opacity in the Phone_Mockup', () => {
-    const phone = css.slice(css.indexOf('/* Phone_Mockup'), css.indexOf('/* Theme_Showcase'))
-    for (const m of phone.matchAll(/transition:\s*([^;]+);/g)) {
-      expect(m[1]).not.toMatch(/\b(width|height|top|left|margin|padding|all)\b/)
+  it('animates only transform and opacity (visibility only delays the hide)', () => {
+    const sources = [css, read('../stack/cards/SayDemoCard.tsx')]
+    for (const src of sources) {
+      for (const m of src.matchAll(/transition:\s*([^;`'}]+)/g)) {
+        expect(m[1]).not.toMatch(/\b(width|height|top|left|margin|padding|all)\b/)
+      }
     }
   })
 })
 
-describe('Phone_Mockup (REQ-4.7, 4.8, 4.4)', () => {
+describe('Say demo Card (REQ-4.7, 4.8, 4.4)', () => {
   function stubMotion(reduced: boolean) {
     vi.stubGlobal('matchMedia', (q: string) => ({
       matches: reduced && q.includes('reduce'),
@@ -240,54 +267,66 @@ describe('Phone_Mockup (REQ-4.7, 4.8, 4.4)', () => {
       removeEventListener: noop,
     }))
   }
+  const TICK_MS = 450
+  const scene = (el: HTMLElement) => el.querySelector('.ls-say__scene')!.getAttribute('data-scene')
 
   it('shows one static scene with every part and runs no timer under Reduced_Motion', async () => {
     vi.useFakeTimers()
     stubMotion(true)
-    const el = await mount(createElement(PhoneMockup))
-    const phone = el.querySelector('.lp-phone')!
-    expect(phone.getAttribute('data-scene')).toBe('static')
+    const el = await mount(createElement(SayDemoCard))
+    const phone = el.querySelector('.ls-say__scene')!
+    expect(scene(el)).toBe('static')
     expect(phone.classList.contains('is-static')).toBe(true)
-    expect(el.querySelectorAll('.lp-phone__word.is-on')).toHaveLength(MOCKUP_WORDS.length)
-    expect(el.querySelectorAll('.lp-phone__layer.is-on')).toHaveLength(3)
+    const words = Array.from(el.querySelectorAll<HTMLElement>('.ls-say__word'))
+    expect(words.length).toBeGreaterThan(0)
+    for (const w of words) expect(w.style.opacity).toBe('1')
+    const cards = Array.from(el.querySelectorAll<HTMLElement>('.ls-say__card'))
+    expect(cards).toHaveLength(3)
+    for (const c of cards) expect(c.style.opacity).toBe('1')
     expect(vi.getTimerCount()).toBe(0)
   })
 
   it('has role img, one label and hides its parts from assistive technology', async () => {
     stubMotion(false)
-    const el = await mount(createElement(PhoneMockup))
-    const phone = el.querySelector('.lp-phone')!
+    const el = await mount(createElement(SayDemoCard))
+    const phone = el.querySelector('.ls-say__scene')!
     expect(phone.getAttribute('role')).toBe('img')
-    expect(phone.getAttribute('aria-label')).toBe(MOCKUP_ARIA_LABEL)
-    expect(phone.querySelector('.lp-phone__body')?.getAttribute('aria-hidden')).toBe('true')
+    expect(phone.getAttribute('aria-label')).toBeTruthy()
+    expect(phone.firstElementChild?.getAttribute('aria-hidden')).toBe('true')
   })
 
-  it('walks the scenes in order, then pauses at least 2 seconds before looping', async () => {
+  it('reveals the words, then the cards, holds the full scene for at least 2 seconds, then loops', async () => {
     vi.useFakeTimers()
     stubMotion(false)
-    const el = await mount(createElement(PhoneMockup))
-    const scene = () => el.querySelector('.lp-phone')!.getAttribute('data-scene')
-    expect(scene()).toBe('typing')
-    const seen: string[] = []
-    for (let i = 0; i < STORY_STEPS.length - 1; i++) {
-      await act(async () => vi.advanceTimersByTime(STORY_STEPS[i].durationMs))
-      const s = scene()!
-      if (seen[seen.length - 1] !== s) seen.push(s)
+    const el = await mount(createElement(SayDemoCard))
+    const wordCount = el.querySelectorAll('.ls-say__word').length
+    const cardCount = el.querySelectorAll('.ls-say__card').length
+    const shown = (sel: string) => Array.from(el.querySelectorAll<HTMLElement>(sel)).filter((n) => n.style.opacity === '1').length
+    expect(scene(el)).toBe('0')
+    expect(shown('.ls-say__word')).toBe(0)
+    const full = wordCount + cardCount
+    for (let t = 1; t <= full; t++) {
+      await act(async () => vi.advanceTimersByTime(TICK_MS))
+      expect(scene(el)).toBe(String(t))
     }
-    expect(seen).toEqual(['typing', 'cards', 'shop', 'order'])
-    const last = STORY_STEPS[STORY_STEPS.length - 1]
-    expect(last.isPause).toBe(true)
-    expect(last.durationMs).toBeGreaterThanOrEqual(2000)
-    expect(LOOP_PAUSE_MS).toBeGreaterThanOrEqual(2000)
-    expect(nextStepIndex(STORY_STEPS.length - 1)).toBe(0)
-    await act(async () => vi.advanceTimersByTime(last.durationMs))
-    expect(scene()).toBe('typing')
+    expect(shown('.ls-say__word')).toBe(wordCount)
+    expect(shown('.ls-say__card')).toBe(cardCount)
+    // The full scene holds for 5 ticks (2250 ms, at least 2 seconds) before the loop restarts.
+    const holdTicks = 4
+    expect(holdTicks * TICK_MS + TICK_MS).toBeGreaterThanOrEqual(2000)
+    for (let h = 0; h < holdTicks; h++) {
+      await act(async () => vi.advanceTimersByTime(TICK_MS))
+      expect(shown('.ls-say__card')).toBe(cardCount)
+    }
+    expect(scene(el)).toBe(String(full + holdTicks))
+    await act(async () => vi.advanceTimersByTime(TICK_MS))
+    expect(scene(el)).toBe('0')
   })
 
   it('stops its timer while the tab is hidden', async () => {
     vi.useFakeTimers()
     stubMotion(false)
-    await mount(createElement(PhoneMockup))
+    await mount(createElement(SayDemoCard))
     expect(vi.getTimerCount()).toBeGreaterThan(0)
     vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden')
     await act(async () => {
@@ -301,7 +340,7 @@ describe('Build_Box (REQ-3.5, 3.7, 3.8, 3.9, 7.1, 7.2)', () => {
   const heroProps = (db: PocketStacksDB, extra: object = {}) => ({ db, onCreated: noop, online: true, speech: null, ...extra })
 
   it('has a disabled Send button while the box is empty or blank', async () => {
-    const el = await mount(createElement(Hero, heroProps(freshDb())))
+    const el = await mount(createElement(BuildBoxCard, heroProps(freshDb())))
     const send = button(el, 'Build my shop')!
     expect(send.disabled).toBe(true)
     const box = el.querySelector('textarea')!
@@ -315,7 +354,7 @@ describe('Build_Box (REQ-3.5, 3.7, 3.8, 3.9, 7.1, 7.2)', () => {
     const fetchSpy = vi.fn()
     vi.stubGlobal('fetch', fetchSpy)
     const onCreated = vi.fn()
-    const el = await mount(createElement(Hero, heroProps(freshDb(), { onCreated })))
+    const el = await mount(createElement(BuildBoxCard, heroProps(freshDb(), { onCreated })))
     for (const chip of EXAMPLE_CHIPS) {
       await act(async () => button(el, chip)!.click())
       const box = el.querySelector('textarea')!
@@ -333,7 +372,7 @@ describe('Build_Box (REQ-3.5, 3.7, 3.8, 3.9, 7.1, 7.2)', () => {
   })
 
   it('shows the offline message and keeps Send disabled while offline', async () => {
-    const el = await mount(createElement(Hero, heroProps(freshDb(), { online: false })))
+    const el = await mount(createElement(BuildBoxCard, heroProps(freshDb(), { online: false })))
     await act(async () => setValue(el.querySelector('textarea')!, 'I sell tea'))
     expect(el.textContent).toContain(LANDING_OFFLINE_MESSAGE)
     expect(button(el, 'Build my shop')!.disabled).toBe(true)
@@ -342,7 +381,7 @@ describe('Build_Box (REQ-3.5, 3.7, 3.8, 3.9, 7.1, 7.2)', () => {
   it('keeps the typed words and offers a retry when the build fails', async () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('network')))
     const onCreated = vi.fn()
-    const el = await mount(createElement(Hero, heroProps(freshDb(), { onCreated })))
+    const el = await mount(createElement(BuildBoxCard, heroProps(freshDb(), { onCreated })))
     await act(async () => setValue(el.querySelector('textarea')!, 'I sell tea'))
     await act(async () => button(el, 'Build my shop')!.click())
     await flush()
@@ -404,38 +443,48 @@ describe('routing and load (REQ-1.1, 2.1, 16.7)', () => {
     const fetchSpy = vi.fn()
     vi.stubGlobal('fetch', fetchSpy)
     pageHtml()
-    await mount(createElement(LandingPage, { db: freshDb(), onCreated: noop, onOpenStack: noop, onOpenMyApps: noop, online: true, speech: null }))
+    await mountPage()
     await flush()
     expect(fetchSpy).not.toHaveBeenCalled()
   })
 })
 
-describe('ThemeShowcase (REQ-5.1, 5.5)', () => {
-  const src = read('ThemeShowcase.tsx')
+describe('Theme demo Card (REQ-5.1, 5.5)', () => {
+  const src = read('../stack/cards/ThemeDemoCard.tsx')
 
   it('imports and uses the real Customer_Page_Components, not a markup copy', () => {
-    expect(src).toMatch(/import \{ StorefrontView \} from '\.\.\/\.\.\/storefront\/customerPage\/StorefrontView'/)
-    expect(src).toMatch(/import \{ ThemedRoot \} from '\.\.\/\.\.\/storefront\/customerPage\/ThemedRoot'/)
+    expect(src).toMatch(/import \{ StorefrontView \} from '\.\.\/\.\.\/\.\.\/storefront\/customerPage\/StorefrontView'/)
+    expect(src).toMatch(/import \{ ThemedRoot \} from '\.\.\/\.\.\/\.\.\/storefront\/customerPage\/ThemedRoot'/)
     expect(src).toMatch(/<StorefrontView\b/)
     expect(src).toMatch(/<ThemedRoot\b/)
     expect(src).not.toMatch(/className="ps-(product|card|header)/)
   })
 
-  it('starts on the existing modern Theme and draws through the real components', async () => {
-    const el = await mount(createElement(ThemeShowcase))
+  it('starts on the existing modern Theme, draws through the real components and is view-only', async () => {
+    const el = await mount(createElement(ThemeDemoCard))
     expect(src).toMatch(/useState<CanonicalThemeId>\('modern'\)/)
-    const checked = el.querySelectorAll<HTMLInputElement>('input[name="lp-theme"]:checked')
+    const checked = el.querySelectorAll<HTMLInputElement>('input[name="ls-theme"]:checked')
     expect(checked).toHaveLength(1)
     expect(checked[0].value).toBe('modern')
-    const demo = el.querySelector('[data-testid="theme-showcase-demo"]')!
+    const demo = el.querySelector('[data-testid="theme-demo-card"]')!
     expect(demo.querySelector('.ps-root .ps-page')).not.toBeNull()
+    expect(demo.hasAttribute('inert')).toBe(true)
   })
 })
 
 describe('naming', () => {
   it('never writes the name of the 1980s product in the landing sources', () => {
     const name = ['Hyper', 'Card'].join('').toLowerCase()
-    for (const f of ['content.ts', 'phoneMockupStory.ts', 'Hero.tsx', 'ThemeShowcase.tsx', 'landingPage.css']) {
+    for (const f of [
+      'content.ts',
+      '../stack/cardCopy.ts',
+      '../stack/LandingStack.tsx',
+      '../stack/cards/BuildBoxCard.tsx',
+      '../stack/cards/SayDemoCard.tsx',
+      '../stack/cards/ThemeDemoCard.tsx',
+      '../stack/cards/StoryCard.tsx',
+      '../stack/landingStack.css',
+    ]) {
       expect(read(f).toLowerCase()).not.toContain(name)
     }
   })
