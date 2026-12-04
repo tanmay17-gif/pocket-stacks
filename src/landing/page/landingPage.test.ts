@@ -433,6 +433,7 @@ describe('routing and load (REQ-1.1, 2.1, 16.7)', () => {
         stacks: [{ id: 'a', name: 'My Café', stack: {} as never, createdAt: '' }],
         onOpen: noop,
         setNotice: noop,
+        onBackToIntro: noop,
       }),
     )
     expect(html).toContain('My Café')

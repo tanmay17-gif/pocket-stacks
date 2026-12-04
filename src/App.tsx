@@ -17,6 +17,7 @@ import { RuntimeContext, type Runtime } from './engine/runtime'
 import { seedStarters } from './data/seed'
 import { ensureReturningFlag, setReturningFlag } from './landing/returningFlag'
 import { chooseScreen } from './landing/routing'
+import { useIntro } from './landing/useIntro'
 import type { Component, Stack } from './schema/stack'
 import { detectAndDecodeFragment, type LinkDecodeResult } from './share/linkHandler'
 import { isValidSlugFormat } from './storefront/customerPage/slug'
@@ -229,10 +230,13 @@ export function HomeScreen({
   stacks,
   onOpen,
   setNotice,
+  onBackToIntro,
 }: {
   stacks: StackRow[]
   onOpen: (id: string) => void
   setNotice: (m: string) => void
+  /** Shows the landing stack again. Changes no data and keeps the Returning_Flag. */
+  onBackToIntro: () => void
 }) {
   const fileRef = useRef<HTMLInputElement>(null)
   const [alertsOpen, setAlertsOpen] = useState(false)
@@ -260,6 +264,9 @@ export function HomeScreen({
   }
   return (
     <>
+      <div style={{ marginBottom: 8 }}>
+        <ToolButton label="Back to intro" onClick={onBackToIntro} />
+      </div>
       <div className="retro-card" style={{ background: '#fff', border: '2px solid #000', boxShadow: '3px 3px 0 #000', padding: 16 }}>
         <h1 className="font-pixel" style={{ margin: '0 0 4px', fontSize: '1.4rem' }}>POCKET STACKS</h1>
         <p className="font-body" style={{ margin: '0 0 12px' }}>
@@ -352,12 +359,15 @@ export default function App() {
     history.replaceState(null, '', window.location.pathname + window.location.search)
   }
 
-  const screen = chooseScreen({
+  const { intro, showIntro, leaveIntro } = useIntro()
+  const chosen = chooseScreen({
     linkKind: link?.kind ?? null,
     hasCurrentStack: current !== null,
     returning,
     stacksLoaded: stacks !== null,
   })
+  // The intro replaces only the home screen; a link, an open app or a copy link still comes first.
+  const screen = intro && chosen === 'home' && copySlug === null ? 'landing' : chosen
 
   return (
     <main className={screen === 'landing' ? 'min-h-full' : 'dither min-h-full flex items-start justify-center p-4'}>
@@ -417,21 +427,26 @@ export default function App() {
             onInboxHandled={clearInboxRequest}
           />
         ) : screen === 'home' && stacks ? (
-          <HomeScreen stacks={stacks} onOpen={setCurrentId} setNotice={setNotice} />
+          <HomeScreen stacks={stacks} onOpen={setCurrentId} setNotice={setNotice} onBackToIntro={showIntro} />
         ) : screen === 'landing' ? (
           <Suspense fallback={null}>
           <LandingPage
             db={db}
             onCreated={(id, message) => {
               markReturning()
+              leaveIntro()
               setCurrentId(id)
               if (message) setNotice(message)
             }}
             onOpenStack={(id) => {
               setReturning(true)
+              leaveIntro()
               setCurrentId(id)
             }}
-            onOpenMyApps={markReturning}
+            onOpenMyApps={() => {
+              markReturning()
+              leaveIntro()
+            }}
           />
           </Suspense>
         ) : null}

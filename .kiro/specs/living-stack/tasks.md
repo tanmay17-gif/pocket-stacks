@@ -301,6 +301,12 @@ Rules for every sub-task:
     - On the customer shop page the hero art no longer runs edge to edge; the page gives a 16 px side gutter on phones and 24 px from 768 px, so the scene, its info panel and the product list share one left and right edge in all five Themes
     - Keep the photo-cover look (`object-fit: cover`), use Theme variables only, and allow no sideways scroll at 320 px
     - Run `npm test`, `npx tsc -b`, `npm run build` and `npm run lint`. Do not deploy, commit or push; never open `infra/.env`
+- [x] 16. Back to intro (small fix; no new feature)
+  - [x] 16.1 Let the owner see the landing stack again
+    - Owns: `src/App.tsx`, `src/landing/useIntro.ts` and their tests
+    - HomeScreen has a 44 px "Back to intro" button at the top that shows the landing stack again; it clears no data and keeps the Returning_Flag
+    - "Open my apps" on the landing returns to the home screen; the phone or browser Back button from the intro also returns to the home screen instead of leaving the site (opening the intro adds one history entry)
+    - Run `npm test`, `npx tsc -b`, `npm run build` and `npm run lint`. Do not deploy, commit or push; never open `infra/.env`
 ## Notes
 
 - No test sub-task is optional, so no `*` markers are used.
@@ -308,6 +314,7 @@ Rules for every sub-task:
 - Dropping P3, P4 or P5: skip the whole task (Tasks 4, 5, 6) and describe only what shipped in Task 7. For P4, skip individual theme sub-tasks 5.2 to 5.6; 5.7 still holds for the themes that shipped.
 - Shared files by wave: `StorefrontView.tsx` and `customerPage.css` go to 3.4, then 4.4, then 5.2 (and `customerPage.css` to 5.3 to 5.6 in order); `themes.ts` goes to 5.1 to 5.6 in order; `HomeDashboard.tsx` only to 6.2; `App.tsx` only to 2.5.
 - Task 9 (visual polish) runs 9.1 to 9.4 in parallel with no shared files, then 9.5; 8.2 stays last and is ticked by the user.
+- Task 16 (back to intro) is one sub-task; 8.2 stays last.
 - Task 15 (hero gutter) is one sub-task; 8.2 stays last.
 - Task 14 (optional WhatsApp) is one sub-task; 8.2 stays last.
 - Task 13 (friendly errors) is one sub-task; 8.2 stays last.
@@ -349,7 +356,8 @@ Rules for every sub-task:
     { "id": 27, "tasks": ["13.1"] },
     { "id": 28, "tasks": ["14.1"] },
     { "id": 29, "tasks": ["15.1"] },
-    { "id": 30, "tasks": ["8.2"] }
+    { "id": 30, "tasks": ["16.1"] },
+    { "id": 31, "tasks": ["8.2"] }
   ]
 }
 ```
