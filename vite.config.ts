@@ -122,6 +122,8 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), 'VITE_')
   const csp = buildCsp(env.VITE_STOREFRONT_API_URL, env.VITE_API_URL)
   return {
+  // The CSP allows `font-src 'self'` only, so small font files must never be inlined as data: URLs.
+  build: { assetsInlineLimit: 0 },
   // Production builds force the local-dev flag off so the bundler drops the Local_Dev_API branch.
   define: {
     // In dev, point the AI client at the local AI route unless a URL is configured. Only the path, never the key.

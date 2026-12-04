@@ -10,6 +10,7 @@ lerna-debug.log*
 node_modules
 dist
 dist-ssr
+.aws-sam/
 *.local
 # Local secrets (Gemini API key). Never commit.
 infra/.env

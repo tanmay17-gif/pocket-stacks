@@ -35,6 +35,19 @@ npm test
 ```
 For AI chat in `npm run dev`, copy `infra/.env.example` to `infra/.env` and set `GEMINI_API_KEY` (free key from Google AI Studio) and `GEMINI_MODEL_ID`. Restart the dev server after editing it.
 
+## Deploy (AWS)
+Create an Amplify app first to get its address, then deploy the API with SAM:
+
+```bash
+cd infra && npm install && npm run build
+sam deploy --guided -t template.yaml
+```
+Set `AppOrigin` to the Amplify address. Then build the site with the API address and upload `dist/` to Amplify:
+
+```bash
+VITE_STOREFRONT_API_URL=<ApiUrl> VITE_AI_API_URL=<ApiUrl>/ai npm run build
+```
+
 ## Limits
 Set in `src/storefront/server/service.ts`, `images.ts` and `infra/`. `AI_DAILY_CAP` and `MAX_LIVE_SHOPS` are SAM parameters in `infra/template.yaml`.
 

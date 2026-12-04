@@ -92,18 +92,9 @@ Resources:
 
   StorefrontFunction:
     Type: AWS::Serverless::Function
-    Metadata:
-      BuildMethod: esbuild
-      BuildProperties:
-        Format: esm
-        Target: es2022
-        Sourcemap: false
-        OutExtension:
-          - .js=.mjs
-        EntryPoints:
-          - storefrontHandler.ts
     Properties:
-      CodeUri: .
+      # Built by `npm run build` in infra/. SAM's esbuild builder cannot resolve the shared ../src imports.
+      CodeUri: dist/lambda/
       Handler: storefrontHandler.handler
       Runtime: nodejs22.x
       Environment:
